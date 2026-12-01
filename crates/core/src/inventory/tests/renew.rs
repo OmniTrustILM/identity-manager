@@ -363,6 +363,22 @@ async fn a_renewal_whose_sign_in_has_not_moved_over_yet_counts_as_installed_else
 }
 
 #[tokio::test]
+async fn a_revocation_since_the_certificates_were_read_counts_until_they_are_read_again() {
+    let auto = Auto::expiring_in(10, &["detail", "renew"]).await;
+    auto.setup
+        .inventory
+        .set_local(std::slice::from_ref(&auto.old));
+    held(&auto.setup.inventory.held).revoked = true;
+
+    assert!(auto.setup.inventory.installed_elsewhere());
+
+    auto.setup
+        .inventory
+        .set_local(std::slice::from_ref(&auto.old));
+    assert!(!auto.setup.inventory.installed_elsewhere());
+}
+
+#[tokio::test]
 async fn a_refusal_is_not_kept_once_a_renewal_of_the_certificate_is_installed() {
     let auto = Auto::expiring_in(10, &["detail", "renew"]).await;
     let other = Fingerprint::of(b"another certificate");

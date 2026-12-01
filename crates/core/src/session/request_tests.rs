@@ -1744,15 +1744,20 @@ async fn a_revocation_or_an_installed_renewal_cannot_be_stopped() {
 
 #[tokio::test]
 async fn a_request_whose_certificate_is_on_the_computer_or_may_be_cannot_be_stopped() {
-    for installed in [true, false] {
+    for (listed, unreadable) in [(true, false), (true, true), (false, false)] {
         let mut requesting = Requesting::new().await;
         let entry = requesting.seed(Some("c-1"), false, now());
         let (leaf, _) = requesting.serve_issued("c-1", &entry).await;
-        let held = installed.then(|| vec![leaf]);
+        let hidden = if unreadable {
+            vec![Fingerprint::of(&leaf)]
+        } else {
+            Vec::new()
+        };
+        let held = listed.then(|| vec![leaf]);
         requesting.world.session = requesting
             .world
             .session
-            .with_identities(Arc::new(Holds(held, Vec::new())));
+            .with_identities(Arc::new(Holds(held, hidden)));
 
         let stopped = requesting
             .world

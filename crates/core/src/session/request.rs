@@ -987,7 +987,7 @@ impl Session {
     }
 
     /// Whether a certificate on this computer is for the key of `entry`, as when its certificate was installed but
-    /// the request could not be removed. A store that cannot be read may hold one.
+    /// the request could not be removed. A store, or a certificate in it, that cannot be read may be one.
     async fn has_certificate(&self, entry: &Waiting) -> bool {
         let Some(key) = entry.key.clone() else {
             return false;
@@ -1000,7 +1000,7 @@ impl Session {
             Ok(listed) => listed.iter().any(|found| {
                 store
                     .der(&found.fingerprint)
-                    .is_some_and(|der| is_for_key(&der, &public_key))
+                    .is_none_or(|der| is_for_key(&der, &public_key))
             }),
             Err(error) => {
                 log::warn!("the certificates of this computer cannot be read: {error}");
