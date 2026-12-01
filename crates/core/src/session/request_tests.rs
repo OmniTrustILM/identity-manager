@@ -1771,6 +1771,22 @@ async fn a_request_whose_certificate_is_on_the_computer_or_may_be_cannot_be_stop
 }
 
 #[tokio::test]
+async fn a_request_whose_key_cannot_be_opened_is_not_stopped() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+    requesting.keys.fail_opening(true);
+
+    let stopped = requesting
+        .world
+        .session
+        .stop_waiting(entry.uuid.as_deref(), entry.since)
+        .await;
+
+    assert_eq!(stopped, Err(StopError::NotWaiting));
+    requesting.only_a_request_is_left();
+}
+
+#[tokio::test]
 async fn a_request_whose_key_cannot_be_deleted_is_not_stopped() {
     let requesting = Requesting::new().await;
     let entry = requesting.seed(Some("c-1"), false, now());
