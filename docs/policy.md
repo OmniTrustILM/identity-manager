@@ -20,6 +20,7 @@ the person sees its value but cannot change it.
 | `SignInMethod` | string: `oauth`, `certificate` | none    | The way of signing in that your organization allows. `oauth` offers only the identity providers; `certificate` offers only a certificate on the computer. Without it both are offered. Not shown in Settings. |
 | `KeyStorages` | string: a comma-separated list of `keychain`, `software`, `tpm` | none    | The places on the computer where a new certificate request may create its private key. Without it every place the computer offers is offered. Unknown names are ignored; a value that names no known place allows none, and the person cannot create a key. Not shown in Settings. |
 | `DefaultKeyStorage` | string: `keychain`, `software`, `tpm` | none    | The place preselected for a new key. When it is missing or not offered, the first offered place is preselected. Also the place for every key enrolment creates, see "Enrolment". Not shown in Settings. |
+| `DefaultKeyType` | string: `ecP256`, `ecP384`, `ecP521`, `rsa2048`, `rsa3072`, `rsa4096` | none    | The key type preselected for a new key. When it is missing or the storage does not offer it, EC P-256 is preselected, or the first type the storage offers without EC P-256. Also the type of every key enrolment creates, see "Enrolment". Not shown in Settings. |
 | `CompletePrepared` | boolean | `false` | Complete by itself every certificate an administrator prepared for the person in ILM, except one whose registration asks for a challenge. See "Enrolment". Not shown in Settings. |
 | `RequestProfiles` | string: RA Profile names separated by commas | none | The RA Profiles to request a certificate from, once for each person and computer. A name must match exactly the name ILM lists for the person; spaces around a name and empty items are ignored. See "Enrolment". Not shown in Settings. |
 | `SignInCertificateProfile` | string: one RA Profile name | none | The certificate that enrolment installs from this RA Profile becomes the person's sign-in certificate. See [sign-in.md](sign-in.md). Not shown in Settings. |
@@ -53,7 +54,7 @@ logs a warning. This keeps a file an ordinary user can write from acting as poli
 
 ### Invalid values
 
-A value of the wrong type, an unknown name, an invalid `LogLevel`, an invalid `IlmUrl`, an invalid `SignInMethod`, an invalid `DefaultKeyStorage`, an invalid `AutomaticRenewal`, a `CompletePrepared` that is not a boolean, a `RequestProfiles` or `SignInCertificateProfile` that is not a string, a `LockAfterIdle` outside 1 to 1440, a `CheckInterval` outside 5 to 1440, an `ExpiryWarningDays` outside 1 to 365 or an empty `SignInProvider` is ignored with a warning in the log. The key stays
+A value of the wrong type, an unknown name, an invalid `LogLevel`, an invalid `IlmUrl`, an invalid `SignInMethod`, an invalid `DefaultKeyStorage`, an invalid `DefaultKeyType`, an invalid `AutomaticRenewal`, a `CompletePrepared` that is not a boolean, a `RequestProfiles` or `SignInCertificateProfile` that is not a string, a `LockAfterIdle` outside 1 to 1440, a `CheckInterval` outside 5 to 1440, an `ExpiryWarningDays` outside 1 to 365 or an empty `SignInProvider` is ignored with a warning in the log. The key stays
 unlocked, and the other keys of the same source still apply.
 
 ## Enrolment
@@ -70,7 +71,8 @@ change them. They are used after the person has signed in, on macOS and Windows,
 
 `KeyStorages` and `DefaultKeyStorage` choose where the key of everything enrolment creates is made: the default
 storage when it is allowed, otherwise the first allowed one. When the policy leaves no storage, nothing is enrolled.
-The key type is EC P-256 when that storage offers it, otherwise the first type it offers.
+The key type is the one `DefaultKeyType` names when that storage offers it, otherwise EC P-256 when offered, otherwise
+the first type it offers; the log says when the named type is not offered.
 
 What enrolment does and what stays with the person is in [certificates.md](certificates.md), and the sign-in
 certificate in [sign-in.md](sign-in.md).
@@ -122,7 +124,7 @@ The person's own choices are stored in `settings.json` in the application's conf
 | Windows | `%APPDATA%\com.omnitrust.identity-manager\settings.json`                  |
 | Linux   | `~/.config/com.omnitrust.identity-manager/settings.json`                  |
 
-Its keys are `startAtLogin` (boolean), `automaticUpdates` (boolean), `logLevel` (string), `ilmUrl` (string), `requireUnlock` (boolean), `lockAfterIdle` (number of minutes), `checkEvery` (number of minutes) and `warnDays` (number of days) and `automaticRenewal` (string). `SignInProvider`, `SignInMethod`, `KeyStorages`, `DefaultKeyStorage`, `CompletePrepared`, `RequestProfiles` and `SignInCertificateProfile` have no key here: only policy sets them. The file also keeps `signInCertificate`, the ILM address and the fingerprint of the certificate last used to sign in there; it is used only while that address is the ILM address.
+Its keys are `startAtLogin` (boolean), `automaticUpdates` (boolean), `logLevel` (string), `ilmUrl` (string), `requireUnlock` (boolean), `lockAfterIdle` (number of minutes), `checkEvery` (number of minutes) and `warnDays` (number of days) and `automaticRenewal` (string). `SignInProvider`, `SignInMethod`, `KeyStorages`, `DefaultKeyStorage`, `DefaultKeyType`, `CompletePrepared`, `RequestProfiles` and `SignInCertificateProfile` have no key here: only policy sets them. The file also keeps `signInCertificate`, the ILM address and the fingerprint of the certificate last used to sign in there; it is used only while that address is the ILM address.
 
 ## Windows templates and installer properties
 
@@ -139,4 +141,4 @@ Its keys are `startAtLogin` (boolean), `automaticUpdates` (boolean), `logLevel` 
 - Linux: [policy/policy.json](policy/policy.json); install it as root:
   `sudo install -d -m 0755 /etc/identity-manager && sudo install -m 0644 policy.json /etc/identity-manager/policy.json`.
 
-All three set `StartAtLogin` to false, `AutomaticUpdates` to false, `LogLevel` to `debug`, `IlmUrl` to `https://ilm.example.com`, `RequireUnlock` to true, `LockAfterIdle` to 15, `CheckInterval` to 30, `ExpiryWarningDays` to 30, `AutomaticRenewal` to `newKey`, `SignInProvider` to `Corporate`, `SignInMethod` to `oauth`, `KeyStorages` to `software,tpm`, `DefaultKeyStorage` to `software`, `CompletePrepared` to true, `RequestProfiles` to `Workstation, Email` and `SignInCertificateProfile` to `Workstation`, except the macOS profile, which sets both storages to `keychain`, the only storage macOS offers. The example keeps `SignInMethod` at `oauth`, so it sets no sign-in certificate; remove that key to use `SignInCertificateProfile`.
+All three set `StartAtLogin` to false, `AutomaticUpdates` to false, `LogLevel` to `debug`, `IlmUrl` to `https://ilm.example.com`, `RequireUnlock` to true, `LockAfterIdle` to 15, `CheckInterval` to 30, `ExpiryWarningDays` to 30, `AutomaticRenewal` to `newKey`, `SignInProvider` to `Corporate`, `SignInMethod` to `oauth`, `KeyStorages` to `software,tpm`, `DefaultKeyStorage` to `software`, `DefaultKeyType` to `ecP256`, `CompletePrepared` to true, `RequestProfiles` to `Workstation, Email` and `SignInCertificateProfile` to `Workstation`, except the macOS profile, which sets both storages to `keychain`, the only storage macOS offers. The example keeps `SignInMethod` at `oauth`, so it sets no sign-in certificate; remove that key to use `SignInCertificateProfile`.

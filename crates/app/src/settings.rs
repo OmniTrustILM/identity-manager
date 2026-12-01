@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use im_core::identity::Fingerprint;
 use im_core::ilm::IlmUrl;
-use im_core::keys::{Offer, Storage};
+use im_core::keys::{KeyType, Offer, Storage};
 use im_core::session::{Connection, ConnectionSettings};
 use im_core::settings::{
     self, Change, Layer, LogLevel, RememberedCertificate, SettingsView, store,
@@ -150,6 +150,11 @@ impl Settings {
     /// call, so a policy change that arrived while the application runs takes effect.
     pub fn allowed_offers(&self, offers: Vec<Offer>) -> (Vec<Offer>, Option<Storage>) {
         settings::allowed_offers(offers, &(self.policy)())
+    }
+
+    /// The key type policy preselects for a new key, read at each call.
+    pub fn default_key_type(&self) -> Option<KeyType> {
+        (self.policy)().default_key_type
     }
 
     pub fn change(&self, change: Change) -> Result<SettingsView, String> {
@@ -603,6 +608,18 @@ mod tests {
                 .save_address(&IlmUrl::parse("ilm.example.com").unwrap())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn the_default_key_type_is_the_one_policy_sets() {
+        let (_folder, settings, _) = fixture(Layer::default(), true);
+        assert_eq!(settings.default_key_type(), None);
+        let policy = Layer {
+            default_key_type: Some(KeyType::EcP384),
+            ..Layer::default()
+        };
+        let (_folder, settings, _) = fixture(policy, true);
+        assert_eq!(settings.default_key_type(), Some(KeyType::EcP384));
     }
 
     #[test]

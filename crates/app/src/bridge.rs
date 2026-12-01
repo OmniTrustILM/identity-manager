@@ -837,6 +837,7 @@ mod tests {
                 "allow-request-certificate",
                 "allow-follow-request",
                 "allow-stop-following-request",
+                "allow-stop-waiting",
                 "allow-open-prepared-forms",
                 "allow-complete-certificate",
                 "allow-decide-approval"
@@ -844,7 +845,7 @@ mod tests {
         );
     }
 
-    const REQUEST_COMMANDS: [(&str, &str); 9] = [
+    const REQUEST_COMMANDS: [(&str, &str); 10] = [
         ("request_choices", "{}"),
         ("open_request_forms", r#"{"raProfile":"ra-1"}"#),
         ("request_offers", "{}"),
@@ -854,6 +855,7 @@ mod tests {
         ),
         ("follow_request", r#"{"certificate":"c-1"}"#),
         ("stop_following_request", r#"{"certificate":"c-1"}"#),
+        ("stop_waiting", r#"{"uuid":"c-1","since":1}"#),
         ("open_prepared_forms", r#"{"uuid":"c-1"}"#),
         (
             "complete_certificate",

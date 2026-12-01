@@ -91,7 +91,7 @@ impl Run<'_> {
 
 impl Session {
     /// Enrols what `plan` says, one item after the other, in the key storage `policy` chooses (its default, else
-    /// the first it allows) with its preferred key type. Items are sent with `proceed` asked before each; when it
+    /// the first it allows) with its key type (see [`preferred`]). Items are sent with `proceed` asked before each; when it
     /// says no, or the sign-in ends, the run stops. An item the person is needed for, and one already waiting, creates nothing.
     pub async fn enrol(
         &self,
@@ -106,7 +106,9 @@ impl Session {
         let Some((storage, key_type)) = offers
             .iter()
             .find(|offer| Some(offer.storage) == storage)
-            .and_then(|offer| preferred(offer).map(|key_type| (offer.storage, key_type)))
+            .and_then(|offer| {
+                preferred(offer, policy.default_key_type).map(|key_type| (offer.storage, key_type))
+            })
         else {
             return Vec::new();
         };

@@ -466,6 +466,7 @@ pub(crate) mod tests {
                 crate::request::request_certificate,
                 crate::request::follow_request,
                 crate::request::stop_following_request,
+                crate::request::stop_waiting,
                 crate::request::open_prepared_forms,
                 crate::request::complete_certificate,
                 crate::approvals::decide_approval
@@ -900,7 +901,7 @@ pub(crate) mod tests {
         assert!(fixture.browser.0.lock().unwrap().is_empty());
     }
 
-    fn request_commands() -> [(&'static str, serde_json::Value); 8] {
+    fn request_commands() -> [(&'static str, serde_json::Value); 9] {
         [
             ("request_choices", serde_json::json!({})),
             (
@@ -917,6 +918,10 @@ pub(crate) mod tests {
             (
                 "follow_request",
                 serde_json::json!({ "certificate": "c-1" }),
+            ),
+            (
+                "stop_waiting",
+                serde_json::json!({ "uuid": "c-1", "since": 1 }),
             ),
             ("open_prepared_forms", serde_json::json!({ "uuid": "c-1" })),
             (

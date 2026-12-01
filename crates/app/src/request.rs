@@ -11,7 +11,7 @@ use im_core::inventory::{Prepared, RevokingStage, SubjectPart};
 use im_core::keys::{KeyType, Offer, Storage, preferred};
 use im_core::session::{
     CallError, Completion, EndReason, Followed, Installed, Outcome, RequestError, RequestInput,
-    SignedInAs,
+    SignedInAs, StopError,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
@@ -59,45 +59,18 @@ impl From<StorageId> for Storage {
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, type = "string"))]
 pub struct KeyTypeId(KeyType);
 
-impl KeyTypeId {
-    fn name(self) -> String {
-        match self.0 {
-            KeyType::Rsa { bits } => format!("rsa{bits}"),
-            KeyType::EcP256 => "ecP256".to_owned(),
-            KeyType::EcP384 => "ecP384".to_owned(),
-            KeyType::EcP521 => "ecP521".to_owned(),
-            KeyType::MlDsa44 => "mlDsa44".to_owned(),
-            KeyType::MlDsa65 => "mlDsa65".to_owned(),
-            KeyType::MlDsa87 => "mlDsa87".to_owned(),
-        }
-    }
-
-    fn parse(name: &str) -> Option<Self> {
-        let key_type = match name {
-            "ecP256" => KeyType::EcP256,
-            "ecP384" => KeyType::EcP384,
-            "ecP521" => KeyType::EcP521,
-            "mlDsa44" => KeyType::MlDsa44,
-            "mlDsa65" => KeyType::MlDsa65,
-            "mlDsa87" => KeyType::MlDsa87,
-            other => KeyType::Rsa {
-                bits: other.strip_prefix("rsa")?.parse().ok()?,
-            },
-        };
-        Some(Self(key_type))
-    }
-}
-
 impl Serialize for KeyTypeId {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.name())
+        serializer.serialize_str(&self.0.name())
     }
 }
 
 impl<'de> Deserialize<'de> for KeyTypeId {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let name = String::deserialize(deserializer)?;
-        Self::parse(&name).ok_or_else(|| serde::de::Error::custom("unknown key type"))
+        KeyType::parse(&name)
+            .map(Self)
+            .ok_or_else(|| serde::de::Error::custom("unknown key type"))
     }
 }
 
@@ -108,7 +81,8 @@ impl<'de> Deserialize<'de> for KeyTypeId {
 pub struct StorageOffer {
     pub storage: StorageId,
     pub key_types: Vec<KeyTypeId>,
-    /// The key type to start with: EC P-256 when the storage offers it, else the first.
+    /// The key type to start with: the organization's choice when the storage offers it, else EC P-256 when it
+    /// offers that, else the first.
     pub default_key_type: Option<KeyTypeId>,
 }
 
@@ -123,13 +97,17 @@ pub struct RequestOffers {
     pub default_storage: Option<StorageId>,
 }
 
-fn offers_view(allowed: Vec<Offer>, preselected: Option<Storage>) -> RequestOffers {
+fn offers_view(
+    allowed: Vec<Offer>,
+    preselected: Option<Storage>,
+    wanted: Option<KeyType>,
+) -> RequestOffers {
     RequestOffers {
         storages: allowed
             .into_iter()
             .map(|offer| StorageOffer {
                 storage: offer.storage.into(),
-                default_key_type: preferred(&offer).map(KeyTypeId),
+                default_key_type: preferred(&offer, wanted).map(KeyTypeId),
                 key_types: offer.types.into_iter().map(KeyTypeId).collect(),
             })
             .collect(),
@@ -313,7 +291,7 @@ impl From<&Outcome> for FollowView {
             Outcome::Ended(reason) => Self::Ended {
                 reason: match reason {
                     EndReason::Rejected => EndedReason::Rejected,
-                    EndReason::Failed => EndedReason::Failed,
+                    EndReason::Failed | EndReason::NotIssued => EndedReason::Failed,
                     _ => EndedReason::Other,
                 },
             },
@@ -491,7 +469,8 @@ pub async fn request_offers<R: Runtime>(app: AppHandle<R>) -> Result<RequestOffe
     signed_in(ilm.session().signed_in_as())?;
     let (allowed, preselected) = allowed_offers(&app).await;
     ilm.unlocked()?;
-    Ok(offers_view(allowed, preselected))
+    let wanted = app.state::<std::sync::Arc<Settings>>().default_key_type();
+    Ok(offers_view(allowed, preselected, wanted))
 }
 
 #[tauri::command]
@@ -625,6 +604,29 @@ pub async fn stop_following_request<R: Runtime>(
 ) -> Result<(), String> {
     ilm(&app).notices().wizard_closed(&certificate);
     Ok(())
+}
+
+/// Stops waiting for the request ILM made `uuid` for, or that was not sent, written down at `since`: its key and
+/// its record go, and ILM is not asked anything.
+#[tauri::command]
+pub async fn stop_waiting<R: Runtime>(
+    app: AppHandle<R>,
+    uuid: Option<String>,
+    since: i64,
+) -> Result<(), String> {
+    let ilm = ilm(&app);
+    ilm.unlocked()?;
+    signed_in(ilm.session().signed_in_as())?;
+    let stopped = ilm.stop_waiting(uuid.as_deref(), since).await;
+    stopped.map_err(|error| stop_failure(error).to_owned())
+}
+
+/// What the person is told when a request cannot be stopped.
+fn stop_failure(error: StopError) -> &'static str {
+    match error {
+        StopError::NotWaiting => "This request is not waiting for a certificate.",
+        StopError::KeyKept => "The private key of this request could not be deleted. Try again.",
+    }
 }
 
 #[cfg(test)]
@@ -805,6 +807,7 @@ mod tests {
                 offer(Storage::Tpm, &[KeyType::EcP256]),
             ],
             Some(Storage::Tpm),
+            None,
         );
         assert_eq!(
             serde_json::to_value(&view).unwrap(),
@@ -825,6 +828,7 @@ mod tests {
                 offer(Storage::Tpm, &[]),
             ],
             None,
+            None,
         );
         assert_eq!(
             serde_json::to_value(&other).unwrap()["storages"],
@@ -833,10 +837,32 @@ mod tests {
                 { "storage": "tpm", "keyTypes": [], "defaultKeyType": null }
             ])
         );
-        let none = offers_view(Vec::new(), None);
+        let none = offers_view(Vec::new(), None, Some(KeyType::EcP384));
         assert_eq!(
             serde_json::to_value(&none).unwrap(),
             json!({ "storages": [], "defaultStorage": null })
+        );
+    }
+
+    #[test]
+    fn the_key_type_policy_chooses_is_the_default_where_the_storage_offers_it() {
+        let view = offers_view(
+            vec![
+                offer(
+                    Storage::Software,
+                    &[KeyType::EcP256, KeyType::Rsa { bits: 3072 }],
+                ),
+                offer(Storage::Tpm, &[KeyType::EcP256]),
+            ],
+            Some(Storage::Software),
+            Some(KeyType::Rsa { bits: 3072 }),
+        );
+        assert_eq!(
+            serde_json::to_value(&view).unwrap()["storages"],
+            json!([
+                { "storage": "software", "keyTypes": ["ecP256", "rsa3072"], "defaultKeyType": "rsa3072" },
+                { "storage": "tpm", "keyTypes": ["ecP256"], "defaultKeyType": "ecP256" }
+            ])
         );
     }
 
@@ -913,6 +939,18 @@ mod tests {
     }
 
     #[test]
+    fn a_request_that_cannot_be_stopped_says_why() {
+        assert_eq!(
+            stop_failure(StopError::NotWaiting),
+            "This request is not waiting for a certificate."
+        );
+        assert_eq!(
+            stop_failure(StopError::KeyKept),
+            "The private key of this request could not be deleted. Try again."
+        );
+    }
+
+    #[test]
     fn every_outcome_of_a_follow_has_a_state_for_the_interface() {
         let installed = Outcome::Installed(Installed {
             fingerprint: im_core::identity::Fingerprint::of(b"installed"),
@@ -945,7 +983,15 @@ mod tests {
                 json!({ "state": "ended", "reason": "failed" }),
             ),
             (
+                Outcome::Ended(EndReason::NotIssued),
+                json!({ "state": "ended", "reason": "failed" }),
+            ),
+            (
                 Outcome::Ended(EndReason::Gone),
+                json!({ "state": "ended", "reason": "other" }),
+            ),
+            (
+                Outcome::Ended(EndReason::Stopped),
                 json!({ "state": "ended", "reason": "other" }),
             ),
             (

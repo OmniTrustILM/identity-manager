@@ -14,6 +14,7 @@ Windows Registry Editor Version 5.00
 "SignInMethod"="oauth"
 "KeyStorages"="software,tpm"
 "DefaultKeyStorage"="software"
+"DefaultKeyType"="ecP256"
 "CompletePrepared"=dword:00000001
 "RequestProfiles"="Workstation, Email"
 "SignInCertificateProfile"="Workstation"

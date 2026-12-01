@@ -71,6 +71,7 @@ pub fn policy_line(policy: &Layer) -> String {
         ("CheckInterval", policy.check_every.is_some()),
         ("CompletePrepared", policy.complete_prepared.is_some()),
         ("DefaultKeyStorage", policy.default_key_storage.is_some()),
+        ("DefaultKeyType", policy.default_key_type.is_some()),
         ("ExpiryWarningDays", policy.warn_days.is_some()),
         ("IlmUrl", policy.ilm_url.is_some()),
         ("KeyStorages", policy.key_storages.is_some()),
@@ -288,12 +289,13 @@ mod tests {
             ilm_url: im_core::ilm::IlmUrl::parse("https://ilm.example.com").ok(),
             sign_in_method: im_core::settings::SignInMethod::parse("oauth"),
             automatic_updates: Some(false),
+            default_key_type: Some(im_core::keys::KeyType::EcP384),
             ..Layer::default()
         };
         let line = policy_line(&layer);
         assert_eq!(
             line,
-            "self-check policy managed: AutomaticUpdates, IlmUrl, SignInMethod, StartAtLogin"
+            "self-check policy managed: AutomaticUpdates, DefaultKeyType, IlmUrl, SignInMethod, StartAtLogin"
         );
         assert!(!line.contains("example.com"));
     }

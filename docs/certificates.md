@@ -118,7 +118,9 @@ The steps are:
 | Windows  | The Windows key store: a software key in your user profile. The key cannot be exported.                                                  |
 | Linux    | None. There is no key storage on Linux, so "Request certificate" is not shown there.                                                     |
 
-The key type list shows the types the chosen storage supports. EC P-256 is preselected when it is offered.
+The key type list shows the types the chosen storage supports. The type your organization sets with the
+`DefaultKeyType` policy key is preselected when the storage offers it; otherwise EC P-256 is preselected when it is
+offered.
 
 Your organization can limit the storages and set the recommended one, which is preselected and marked
 "Recommended", with the `KeyStorages` and `DefaultKeyStorage` policy keys, see [policy.md](policy.md). When the policy
@@ -183,8 +185,17 @@ After "Issue certificate", the certificate is installed as after a request (see 
 ### My requests
 
 The person's requests that are waiting for approval or being issued are listed with their state and when they were
-requested. A request that ends is no longer listed; its outcome was shown or notified. A request waiting for approval
-cannot be cancelled from Identity Manager, as ILM cannot cancel it.
+requested. A request that ends is no longer listed; its outcome was shown or notified.
+
+"Stop waiting…" on a request asks first: "Identity Manager forgets this request and deletes the new private key made
+for it. ILM may still issue the certificate; it will not be installed here." "Stop waiting" does that and nothing is
+sent to ILM: ILM cannot cancel a request, so one waiting for approval stays in ILM. "Keep waiting" leaves the request
+as it is. A stopped automatic renewal counts as a failed one, and a certificate prepared in advance whose completion by
+enrolment is stopped is not completed by enrolment again for a day.
+
+A certificate prepared in advance that ILM has not issued an hour after its request was sent ends as failed, like a
+request ILM cannot issue (see "After the request"). ILM issues such a certificate within seconds, and an approval
+moves it to waiting for approval, so a certificate still waiting after an hour will not be issued.
 
 ## Enrolment by policy
 
@@ -196,7 +207,8 @@ of ILM after the person signs in, while Identity Manager is not locked. Nothing 
   person (see "Ready for you to issue") is completed by itself and installed, as after "Issue certificate". The
   subject the administrator registered is used.
 - **Requested profiles.** Each RA Profile named in `RequestProfiles` is requested once for each person and computer,
-  with the key in the storage the policy chooses (`DefaultKeyStorage`, `KeyStorages`). Afterwards renewal keeps the
+  with the key in the storage and of the type the policy chooses (`DefaultKeyStorage`, `KeyStorages`,
+  `DefaultKeyType`). Afterwards renewal keeps the
   certificate current. If the certificate is revoked or deleted later, it is not requested again. A name that ILM does
   not list for the person is skipped.
 - **A failed attempt** is tried again at the next check, at most once a day.
@@ -290,8 +302,11 @@ revoke it, which needs the permission `certificates:revoke`. Nothing is revoked 
 - **"Remove it from this PC"** is offered for a smart-card certificate on Windows instead: the certificate is removed,
   and the key stays on the card. On macOS a smart-card certificate is on the card only, so nothing is offered.
 
-Revoking cannot be undone. The certificate stops working everywhere within minutes. With an approval profile in ILM,
-the revocation waits for approval first, and the details say "Revocation waiting for approval" until it is decided.
+Revoking cannot be undone. Once the certificate authority publishes the revocation, services that check revocation
+stop accepting the certificate. Some services do not check: ILM's own sign-in with a certificate is one of them on
+some installations. When that matters for a sign-in certificate, tick "Delete it and its private key" so it is
+deleted from the computer as well. With an approval profile in ILM, the revocation waits for approval first, and the
+details say "Revocation waiting for approval" until it is decided.
 While a revocation waits, the certificate is not renewed, automatically or with Renew now.
 Nothing leaves the computer before ILM says the certificate is revoked; without the option ticked, the certificate
 stays and is listed as revoked.

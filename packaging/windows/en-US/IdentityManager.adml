@@ -41,6 +41,14 @@
       <string id="DefaultKeyStorage_keychain">Keychain</string>
       <string id="DefaultKeyStorage_software">Software</string>
       <string id="DefaultKeyStorage_tpm">TPM</string>
+      <string id="DefaultKeyType">Default key type</string>
+      <string id="DefaultKeyType_Explain">The key type preselected for a new key, and the type of every key that enrolment creates. When the key storage does not offer it, EC P-256 is used, else the first type the storage offers.</string>
+      <string id="DefaultKeyType_ecP256">EC P-256</string>
+      <string id="DefaultKeyType_ecP384">EC P-384</string>
+      <string id="DefaultKeyType_ecP521">EC P-521</string>
+      <string id="DefaultKeyType_rsa2048">RSA 2048</string>
+      <string id="DefaultKeyType_rsa3072">RSA 3072</string>
+      <string id="DefaultKeyType_rsa4096">RSA 4096</string>
       <string id="ExpiryWarningDays">Expiry warning</string>
       <string id="ExpiryWarningDays_Explain">How many days before a certificate expires Identity Manager marks it as expiring soon and asks for attention.</string>
       <string id="AutomaticRenewal">Automatic renewal</string>
@@ -85,6 +93,9 @@
       </presentation>
       <presentation id="DefaultKeyStorage">
         <dropdownList refId="DefaultKeyStorage" noSort="true" defaultItem="1">Storage:</dropdownList>
+      </presentation>
+      <presentation id="DefaultKeyType">
+        <dropdownList refId="DefaultKeyType" noSort="true" defaultItem="0">Key type:</dropdownList>
       </presentation>
       <presentation id="ExpiryWarningDays">
         <decimalTextBox refId="ExpiryWarningDays" defaultValue="30">Days:</decimalTextBox>

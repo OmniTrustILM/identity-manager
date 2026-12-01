@@ -12,7 +12,7 @@ import {
     type Use,
 } from '../bridge';
 import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
-import { InIlmIcon, ManagedIcon, NotInIlmIcon, SignInKeyIcon } from '../design-system/icons';
+import { InIlmIcon, ManagedIcon, NotInIlmIcon, RevokedIcon, SignInKeyIcon } from '../design-system/icons';
 import { useIlmWaiting } from '../ilm-waiting';
 import { useNavigation } from '../navigation';
 import { strings } from '../strings';
@@ -60,10 +60,15 @@ type Match = IlmCertificateView | undefined;
 const lookedUp = (inventory: InventoryView | null, fingerprint: string) =>
     inventory?.listed === true && inventory.checked.includes(fingerprint);
 
+const revokedInIlm = (match: Match) => match?.state === 'revoked';
+
 /** What ILM knows of a local certificate, in two or three words; none before the first check. */
 const ilmWord = (match: Match) => {
     if (!match) {
         return strings.notInIlm;
+    }
+    if (revokedInIlm(match)) {
+        return strings.revokedInIlm;
     }
     return match.raProfile ? strings.managedByIlm : strings.inIlm;
 };
@@ -71,7 +76,10 @@ const ilmWord = (match: Match) => {
 function IlmLine({ match }: Readonly<{ match: Match }>) {
     let Icon = NotInIlmIcon;
     let tone = 'text-tertiary';
-    if (match?.raProfile) {
+    if (revokedInIlm(match)) {
+        Icon = RevokedIcon;
+        tone = 'text-bad';
+    } else if (match?.raProfile) {
         Icon = ManagedIcon;
         tone = 'text-fine';
     } else if (match) {
@@ -98,6 +106,17 @@ function SignInMark() {
 }
 
 const signInProblem = (problem: string) => strings.signInProblems[problem] ?? strings.otherSignInProblem(problem);
+
+/** What the Sign in row says: a certificate revoked in ILM no longer signs in, whatever this computer finds. */
+function signInRowOf(certificate: LocalCertificateView, match: Match): { text: string; fine: boolean } {
+    if (revokedInIlm(match)) {
+        return { text: strings.revokedInIlm, fine: false };
+    }
+    if (certificate.canSignIn) {
+        return { text: strings.canSignInToIlm, fine: true };
+    }
+    return { text: signInProblem(certificate.signInProblem ?? ''), fine: false };
+}
 
 const primaryButton = 'h-button self-start rounded-control bg-accent px-s3 text-body text-on-accent';
 
@@ -182,14 +201,20 @@ function IlmGroup({ match, signIn }: Readonly<{ match: Match; signIn: boolean }>
             </Group>
         );
     }
+    const revoked = revokedInIlm(match);
+    const validation = revoked ? 'revoked' : match.validationStatus;
+    let management = match.raProfile ? strings.managedThrough(match.raProfile.name) : strings.inIlmNotManaged;
+    if (revoked) {
+        management = strings.revokedInIlm;
+    }
     return (
         <Group title={strings.inIlmGroupTitle}>
             <Field label={strings.stateRow}>{codeLabel(match.state)}</Field>
-            <Field label={strings.validationRow} tone={validationTone(match.validationStatus)}>
-                {codeLabel(match.validationStatus)}
+            <Field label={strings.validationRow} tone={validationTone(validation)}>
+                {codeLabel(validation)}
             </Field>
-            <Field label={strings.managementRow}>
-                {match.raProfile ? strings.managedThrough(match.raProfile.name) : strings.inIlmNotManaged}
+            <Field label={strings.managementRow} tone={revoked ? 'text-bad' : undefined}>
+                {management}
             </Field>
             {match.owner !== null && <Field label={strings.ownerRow}>{match.owner}</Field>}
             {signIn && <Field label={strings.signInRow}>{strings.yourSignInCertificate}</Field>}
@@ -218,6 +243,7 @@ function Detail({
     const known = lookedUp(inventory, certificate.fingerprint);
     const match = inventory?.matches[certificate.fingerprint];
     const renewal = inventory?.renewals[certificate.fingerprint];
+    const signInRow = signInRowOf(certificate, known ? match : undefined);
     // The dialog stays open while it reports, although the check that follows makes ILM know the certificate.
     const [adding, setAdding] = useState(false);
     const waiting = useIlmWaiting();
@@ -245,9 +271,7 @@ function Detail({
             <Group title={strings.useGroupTitle}>
                 <Field label={strings.allowedFor}>{uses(certificate)}</Field>
                 <dt className="text-secondary">{strings.signInRow}</dt>
-                <dd className={`break-words ${certificate.canSignIn ? 'text-fine' : 'text-bad'}`}>
-                    {certificate.canSignIn ? strings.canSignInToIlm : signInProblem(certificate.signInProblem ?? '')}
-                </dd>
+                <dd className={`break-words ${signInRow.fine ? 'text-fine' : 'text-bad'}`}>{signInRow.text}</dd>
             </Group>
             <Group title={strings.privateKeyGroupTitle}>
                 <Field label={strings.location}>{detailLocation(certificate)}</Field>

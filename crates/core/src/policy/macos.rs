@@ -207,13 +207,15 @@ mod tests {
         use crate::keys::Storage;
         let xml = br#"<?xml version="1.0"?><plist version="1.0"><dict>
 <key>KeyStorages</key><string>keychain,software</string>
-<key>DefaultKeyStorage</key><string>keychain</string></dict></plist>"#;
+<key>DefaultKeyStorage</key><string>keychain</string>
+<key>DefaultKeyType</key><string>ecP384</string></dict></plist>"#;
         let layer = crate::policy::to_layer(&parse_plist(xml, "test"), "test");
         assert_eq!(
             layer.key_storages,
             Some(vec![Storage::Keychain, Storage::Software])
         );
         assert_eq!(layer.default_key_storage, Some(Storage::Keychain));
+        assert_eq!(layer.default_key_type, Some(crate::keys::KeyType::EcP384));
     }
 
     #[test]

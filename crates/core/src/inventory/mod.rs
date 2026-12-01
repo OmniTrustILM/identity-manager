@@ -41,7 +41,9 @@ use crate::ilm::issue::{IssuedState, StateError, read_state, state_request};
 use crate::ilm::profile::{IlmError, SignInCertificate, profile_request, read_profile};
 use crate::renewal;
 use crate::requests::Waiting;
-use crate::session::{CallError, Followed, Outcome as FollowOutcome, Session, SignedInAs};
+use crate::session::{
+    CallError, Followed, Outcome as FollowOutcome, Session, SignedInAs, StopError,
+};
 use crate::settings::WarnDays;
 
 const UNREACHABLE: &str = "ILM cannot be reached.";
@@ -699,6 +701,27 @@ impl Inventory {
             held.rebuild(self.zone);
         }
         (found, changed)
+    }
+
+    /// Stops waiting for a request, as `Session::stop_waiting` does, and forgets how it stood, so it is no longer
+    /// listed as waiting. It never runs during a follow.
+    pub async fn stop_waiting(
+        &self,
+        session: &Session,
+        uuid: Option<&str>,
+        since: i64,
+    ) -> Result<Option<FollowOutcome>, StopError> {
+        let _following = self.following.lock().await;
+        let stopped = session.stop_waiting(uuid, since).await?;
+        if stopped.is_some()
+            && let Some(uuid) = uuid
+        {
+            let mut held = held(&self.held);
+            held.followed
+                .retain(|before| before.uuid.as_deref() != Some(uuid));
+            held.rebuild(self.zone);
+        }
+        Ok(stopped)
     }
 
     async fn run(

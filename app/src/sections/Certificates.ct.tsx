@@ -238,6 +238,26 @@ test('the detail has the In ILM group and, at the bottom, the button for a certi
 });
 
 for (const os of ['macos', 'windows'] as const) {
+    for (const scheme of ['light', 'dark'] as const) {
+        test(`on ${os} in ${scheme} a certificate revoked in ILM is red in the list and in the detail`, async ({ mount, page }) => {
+            const revoked = { ...managed, state: 'revoked' as const };
+            await open(page, mount, os, scheme, 1100, list, {
+                inventory: known({ signIn: null, matches: { [list[0]!.fingerprint]: revoked } }),
+            });
+
+            const row = page.getByRole('option', { name: /^CLIENT1/ });
+            await expect(row).toHaveAccessibleName(/Revoked in ILM$/);
+            await expect(row.getByText('Revoked in ILM')).toHaveCSS('color', bad[os][scheme]);
+            const detail = page.getByRole('region', { name: 'CLIENT1' });
+            await expect(detail.getByText('Revoked', { exact: true }).last()).toHaveCSS('color', bad[os][scheme]);
+            await expect(detail.getByText('Revoked in ILM')).toHaveCount(2);
+            await expect(detail.getByText('Can sign in to ILM')).toHaveCount(0);
+            await expect(detail.getByRole('button', { name: 'Make this my sign-in certificate' })).toHaveCount(0);
+        });
+    }
+}
+
+for (const os of ['macos', 'windows'] as const) {
     test(`on ${os} the question has the buttons in the order of the system, names the old certificate and the keyboard works`, async ({
         mount,
         page,

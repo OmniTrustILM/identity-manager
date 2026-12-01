@@ -589,6 +589,40 @@ async fn no_key_storage_means_nothing_is_enrolled() {
 }
 
 #[tokio::test]
+async fn enrolment_makes_the_key_type_policy_chooses() {
+    let enrolling = Enrolling::new().await;
+    enrolling.accepting(ISSUE, "c-1").await;
+    let layer = Layer {
+        default_key_type: Some(KeyType::Rsa { bits: 2048 }),
+        ..Layer::default()
+    };
+
+    let outcome = enrolling
+        .world
+        .session
+        .enrol(&requesting_profile(), &layer, &|| true)
+        .await;
+
+    assert_eq!(outcome.len(), 1);
+    let key = enrolling.requests.all()[0].key.clone().unwrap();
+    let opened = enrolling.keys.open(&key).unwrap().unwrap();
+    assert_eq!(opened.key_type(), KeyType::Rsa { bits: 2048 });
+}
+
+#[tokio::test]
+async fn without_a_key_type_in_policy_enrolment_makes_ec_p256() {
+    let enrolling = Enrolling::new().await;
+    enrolling.accepting(ISSUE, "c-1").await;
+
+    let outcome = enrolling.enrol(&requesting_profile()).await;
+
+    assert_eq!(outcome.len(), 1);
+    let key = enrolling.requests.all()[0].key.clone().unwrap();
+    let opened = enrolling.keys.open(&key).unwrap().unwrap();
+    assert_eq!(opened.key_type(), KeyType::EcP256);
+}
+
+#[tokio::test]
 async fn the_log_of_a_managed_first_run_names_no_value() {
     capture_logs();
     let enrolling = Enrolling::new().await;

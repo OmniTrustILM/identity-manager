@@ -157,6 +157,7 @@ mod tests {
             &parse(vec![
                 ("KEYSTORAGES", RegValue::Sz("tpm,software".into())),
                 ("defaultkeystorage", RegValue::Sz("software".into())),
+                ("DEFAULTKEYTYPE", RegValue::Sz("rsa2048".into())),
             ]),
             "test",
         );
@@ -165,6 +166,10 @@ mod tests {
             Some(vec![Storage::Tpm, Storage::Software])
         );
         assert_eq!(layer.default_key_storage, Some(Storage::Software));
+        assert_eq!(
+            layer.default_key_type,
+            Some(crate::keys::KeyType::Rsa { bits: 2048 })
+        );
         let layer = to_layer(&parse(vec![("KeyStorages", RegValue::Dword(1))]), "test");
         assert_eq!(layer.key_storages, None);
     }

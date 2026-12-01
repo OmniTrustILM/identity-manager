@@ -318,7 +318,7 @@ fn request_notice(followed: &Followed) -> Option<Notice> {
             "Certificate request rejected",
             format!("Request rejected: {label}"),
         ),
-        Outcome::Ended(EndReason::Failed) => (
+        Outcome::Ended(EndReason::Failed | EndReason::NotIssued) => (
             "failed",
             "Certificate request failed",
             format!("Request failed: {label}"),
@@ -1476,6 +1476,7 @@ mod tests {
                 followed("c-1", "User mTLS", installed()),
                 followed("c-2", "Code signing", Outcome::Ended(EndReason::Rejected)),
                 followed("c-3", "VPN", Outcome::Ended(EndReason::Failed)),
+                followed("c-4", "Wi-Fi", Outcome::Ended(EndReason::NotIssued)),
             ],
             || true,
             || true,
@@ -1493,6 +1494,7 @@ mod tests {
                     "Request rejected: Code signing"
                 ),
                 pair("Certificate request failed", "Request failed: VPN"),
+                pair("Certificate request failed", "Request failed: Wi-Fi"),
             ]
         );
     }

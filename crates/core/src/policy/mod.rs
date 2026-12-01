@@ -10,7 +10,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::ilm::IlmUrl;
-use crate::keys::Storage;
+use crate::keys::{KeyType, Storage};
 use crate::settings::{
     AutomaticRenewal, CheckMinutes, IdleMinutes, Layer, LogLevel, SignInMethod, WarnDays,
     parse_storage,
@@ -41,10 +41,16 @@ pub(crate) const SIGN_IN_PROVIDER: &str = "SignInProvider";
 pub(crate) const SIGN_IN_METHOD: &str = "SignInMethod";
 pub(crate) const KEY_STORAGES: &str = "KeyStorages";
 pub(crate) const DEFAULT_KEY_STORAGE: &str = "DefaultKeyStorage";
+pub(crate) const DEFAULT_KEY_TYPE: &str = "DefaultKeyType";
 pub(crate) const AUTOMATIC_RENEWAL: &str = "AutomaticRenewal";
 pub(crate) const COMPLETE_PREPARED: &str = "CompletePrepared";
 pub(crate) const REQUEST_PROFILES: &str = "RequestProfiles";
 pub(crate) const SIGN_IN_CERTIFICATE_PROFILE: &str = "SignInCertificateProfile";
+
+/// The key types policy may preselect.
+const DEFAULT_KEY_TYPES: [&str; 6] = [
+    "ecP256", "ecP384", "ecP521", "rsa2048", "rsa3072", "rsa4096",
+];
 
 /// What a policy value holds, as far as a policy template has to declare it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,7 +67,7 @@ pub enum Kind {
 }
 
 /// Every policy the reader knows, with its kind.
-pub const POLICIES: [(&str, Kind); 16] = [
+pub const POLICIES: [(&str, Kind); 17] = [
     (START_AT_LOGIN, Kind::Bool),
     (AUTOMATIC_UPDATES, Kind::Bool),
     (LOG_LEVEL, Kind::Choice(&["error", "warn", "info", "debug"])),
@@ -77,6 +83,7 @@ pub const POLICIES: [(&str, Kind); 16] = [
         DEFAULT_KEY_STORAGE,
         Kind::Choice(&["keychain", "software", "tpm"]),
     ),
+    (DEFAULT_KEY_TYPE, Kind::Choice(&DEFAULT_KEY_TYPES)),
     (
         AUTOMATIC_RENEWAL,
         Kind::Choice(&["off", "newKey", "sameKey"]),
@@ -137,6 +144,10 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 Some(storage) => layer.default_key_storage = Some(storage),
                 None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
             },
+            (DEFAULT_KEY_TYPE, PolicyValue::Text(text)) => match parse_default_key_type(text) {
+                Some(key_type) => layer.default_key_type = Some(key_type),
+                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
+            },
             (AUTOMATIC_RENEWAL, PolicyValue::Text(text)) => match AutomaticRenewal::parse(text) {
                 Some(renewal) => layer.automatic_renewal = Some(renewal),
                 None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
@@ -168,6 +179,7 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 | SIGN_IN_METHOD
                 | KEY_STORAGES
                 | DEFAULT_KEY_STORAGE
+                | DEFAULT_KEY_TYPE
                 | AUTOMATIC_RENEWAL
                 | COMPLETE_PREPARED
                 | REQUEST_PROFILES
@@ -199,6 +211,14 @@ fn parse_storages(text: &str, name: &str, source: &str) -> Vec<Storage> {
     storages
 }
 
+fn parse_default_key_type(text: &str) -> Option<KeyType> {
+    let text = text.trim();
+    DEFAULT_KEY_TYPES
+        .contains(&text)
+        .then(|| KeyType::parse(text))
+        .flatten()
+}
+
 fn parse_level(text: &str) -> Option<LogLevel> {
     match text {
         "error" => Some(LogLevel::Error),
@@ -225,6 +245,7 @@ pub fn merge(machine: Layer, user: Layer) -> Layer {
         sign_in_method: machine.sign_in_method.or(user.sign_in_method),
         key_storages: machine.key_storages.or(user.key_storages),
         default_key_storage: machine.default_key_storage.or(user.default_key_storage),
+        default_key_type: machine.default_key_type.or(user.default_key_type),
         complete_prepared: machine.complete_prepared.or(user.complete_prepared),
         request_profiles: machine.request_profiles.or(user.request_profiles),
         sign_in_certificate_profile: machine
@@ -469,6 +490,33 @@ mod tests {
     }
 
     #[test]
+    fn the_default_key_type_sets_the_layer_and_a_bad_one_is_ignored() {
+        for (name, key_type) in [
+            ("ecP256", KeyType::EcP256),
+            ("ecP384", KeyType::EcP384),
+            ("ecP521", KeyType::EcP521),
+            ("rsa2048", KeyType::Rsa { bits: 2048 }),
+            ("rsa3072", KeyType::Rsa { bits: 3072 }),
+            ("rsa4096", KeyType::Rsa { bits: 4096 }),
+        ] {
+            let layer = to_layer(&raw(&[("DefaultKeyType", text(name))]), "test");
+            assert_eq!(layer.default_key_type, Some(key_type), "{name}");
+        }
+        for value in [
+            text("mlDsa65"),
+            text("rsa1024"),
+            text("rsa8192"),
+            text("ec"),
+            text(""),
+            PolicyValue::Int(1),
+            PolicyValue::Bool(true),
+        ] {
+            let layer = to_layer(&raw(&[("DefaultKeyType", value)]), "test");
+            assert_eq!(layer, Layer::default());
+        }
+    }
+
+    #[test]
     fn the_enrolment_keys_set_the_layer_and_a_wrong_type_is_ignored() {
         let layer = to_layer(
             &raw(&[("CompletePrepared", PolicyValue::Bool(true))]),
@@ -673,6 +721,7 @@ mod tests {
             warn_days: WarnDays::new(45),
             key_storages: Some(vec![Storage::Tpm]),
             default_key_storage: Some(Storage::Tpm),
+            default_key_type: Some(KeyType::EcP384),
             automatic_renewal: Some(AutomaticRenewal::SameKey),
             complete_prepared: Some(true),
             request_profiles: Some(vec!["Web".into()]),
@@ -689,6 +738,7 @@ mod tests {
         assert_eq!(merged.automatic_renewal, Some(AutomaticRenewal::SameKey));
         assert_eq!(merged.key_storages, Some(vec![Storage::Tpm]));
         assert_eq!(merged.default_key_storage, Some(Storage::Tpm));
+        assert_eq!(merged.default_key_type, Some(KeyType::EcP384));
         assert_eq!(merged.check_every, CheckMinutes::new(10));
         assert_eq!(merged.warn_days, WarnDays::new(45));
         assert_eq!(merged.require_unlock, Some(false));

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::identity::Fingerprint;
 use crate::ilm::IlmUrl;
-use crate::keys::{Offer, Storage};
+use crate::keys::{KeyType, Offer, Storage};
 
 /// How much the application writes to its log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -227,6 +227,8 @@ pub struct Layer {
     pub key_storages: Option<Vec<Storage>>,
     /// The key storage preselected for new keys; only policy sets it.
     pub default_key_storage: Option<Storage>,
+    /// The key type preselected for new keys; only policy sets it.
+    pub default_key_type: Option<KeyType>,
     /// Whether a certificate that ILM prepared is completed without asking; only policy sets it.
     pub complete_prepared: Option<bool>,
     /// The RA Profiles people may request certificates from; only policy sets it.

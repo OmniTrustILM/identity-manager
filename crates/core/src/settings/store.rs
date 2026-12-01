@@ -186,6 +186,7 @@ mod tests {
             sign_in_method: None,
             key_storages: None,
             default_key_storage: None,
+            default_key_type: None,
             complete_prepared: None,
             request_profiles: None,
             sign_in_certificate_profile: None,

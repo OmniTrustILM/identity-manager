@@ -90,7 +90,8 @@ for (const os of ['macos', 'windows'] as const) {
             await expect(page.getByText('Ask your administrator')).toHaveCount(2);
             await expect(page.getByText('Waiting for approval')).toBeVisible();
             await expect(page.getByText('Being issued')).toBeVisible();
-            await expect(page.getByRole('button')).toHaveCount(5);
+            await expect(page.getByRole('button')).toHaveCount(7);
+            await expect(page.getByRole('button', { name: 'Stop waiting for Developer signing' })).toHaveText('Stop waiting…');
             await expect(page.getByRole('button', { name: 'Approve S/MIME email' })).toBeVisible();
             await expect(page.getByRole('button', { name: 'Reject www.example.com' })).toBeVisible();
             await expect(page.getByText('From pkral · Corporate S/MIME')).toBeVisible();
@@ -186,6 +187,43 @@ for (const os of ['macos', 'windows'] as const) {
         expect(names).toEqual(os === 'macos' ? ['Cancel', 'Reject'] : ['Reject', 'Cancel']);
     });
 }
+
+for (const os of ['macos', 'windows'] as const) {
+    for (const scheme of ['light', 'dark'] as const) {
+        test(`on ${os} in ${scheme} Stop waiting… asks, red, in the order of the system`, async ({ mount, page }) => {
+            await open(page, mount, os, scheme);
+            await keyboardReady(page);
+
+            await page.getByRole('button', { name: 'Stop waiting for S/MIME email' }).focus();
+            await page.keyboard.press('Enter');
+
+            const question = page.getByRole('dialog', { name: 'Stop waiting for S/MIME email?' });
+            await expect(question).toContainText('ILM may still issue the certificate; it will not be installed here.');
+            const names = await question.getByRole('button').allTextContents();
+            expect(names).toEqual(os === 'macos' ? ['Keep waiting', 'Stop waiting'] : ['Stop waiting', 'Keep waiting']);
+            const stop = question.getByRole('button', { name: 'Stop waiting' });
+            await expect(stop).toBeFocused();
+            expect(await stop.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(
+                await question
+                    .getByRole('button', { name: 'Keep waiting' })
+                    .evaluate((element) => getComputedStyle(element).backgroundColor),
+            );
+            await page.keyboard.press('Escape');
+            await expect(question).toBeHidden();
+            await expect(page.getByRole('button', { name: 'Stop waiting for S/MIME email' })).toBeFocused();
+        });
+    }
+}
+
+test('Stop waiting sends the request and closes the question', async ({ mount, page }) => {
+    const seen: unknown[] = [];
+    await open(page, mount, 'macos', 'light', full(), { seen: (command, args) => command === 'stop_waiting' && seen.push(args) });
+    await page.getByRole('button', { name: 'Stop waiting for Developer signing' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Stop waiting' }).click();
+
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect.poll(() => seen).toEqual([{ uuid: null, since: expect.any(Number) }]);
+});
 
 test('a refused rejection is shown in the question with the comment kept', async ({ mount, page }) => {
     await open(page, mount, 'windows', 'light', full(), { refuseDecision: { kind: 'noLongerWaiting' } });
