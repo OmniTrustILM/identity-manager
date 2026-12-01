@@ -38,6 +38,8 @@ const DAY_MS: i64 = 86_400_000;
 /// How long ILM may take to attach a request to a certificate registered in advance that it was just given one
 /// for.
 const SETTLING_MS: i64 = 5 * 60_000;
+/// How long ILM may take to issue a certificate registered in advance once its request is attached.
+const PREPARED_ISSUE_MS: i64 = 60 * 60_000;
 /// How long ILM may take to start a revocation it has accepted.
 pub(super) const REVOKE_SETTLING_MS: i64 = 10 * 60_000;
 const NOT_ALLOWED: &str = "ILM does not allow this.";
@@ -234,6 +236,10 @@ pub enum EndReason {
     NotSent,
     /// The key of the request is not in the storage any more.
     KeyGone,
+    /// The certificate registered in advance still waits with the request attached, an hour after it was sent.
+    NotIssued,
+    /// The person stopped waiting for it.
+    Stopped,
     /// A state this application does not wait for; its code.
     Other(String),
 }
@@ -248,9 +254,20 @@ impl EndReason {
             Self::Gone => "gone from ILM",
             Self::NotSent => "not sent",
             Self::KeyGone => "key gone",
+            Self::NotIssued => "not issued by ILM",
+            Self::Stopped => "stopped by the person",
             Self::Other(code) => code,
         }
     }
+}
+
+/// Why a request cannot be stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StopError {
+    /// It is a revocation, or its certificate is installed already.
+    NotWaiting,
+    /// Its key cannot be deleted, so it is kept.
+    KeyKept,
 }
 
 /// How a request stands after a follow.
@@ -938,6 +955,66 @@ impl Session {
         found
     }
 
+    /// Stops waiting for the request of the person signed in that ILM made `uuid` for, or that was not sent, and was
+    /// written down at `since`: its key and its record go, and ILM is not asked anything. A request that is not
+    /// waiting any more is left alone. It never runs during a follow.
+    pub async fn stop_waiting(
+        &self,
+        uuid: Option<&str>,
+        since: i64,
+    ) -> Result<Option<Outcome>, StopError> {
+        let _following = self.following.lock().await;
+        let (Some(requests), Some(who)) = (self.requests.clone(), self.current_sign_in()) else {
+            return Ok(None);
+        };
+        let Some(entry) = requests
+            .of(&who.ilm, &who.username)
+            .into_iter()
+            .find(|entry| entry.uuid.as_deref() == uuid && entry.since == since)
+        else {
+            return Ok(None);
+        };
+        if entry.revokes().is_some()
+            || entry.pending_switch().is_some()
+            || self.has_certificate(&entry).await
+        {
+            return Err(StopError::NotWaiting);
+        }
+        match self.end(&requests, &entry, EndReason::Stopped).await {
+            Some(outcome) => Ok(Some(outcome)),
+            None => Err(StopError::KeyKept),
+        }
+    }
+
+    /// Whether a certificate on this computer is for the key of `entry`, as when its certificate was installed but
+    /// the request could not be removed. A key, a store, or a certificate in it, that cannot be read may be one.
+    async fn has_certificate(&self, entry: &Waiting) -> bool {
+        let Some(key) = entry.key.clone() else {
+            return false;
+        };
+        let key = match self.in_keys(move |keys| keys.open(&key)).await {
+            Ok(Some(key)) => key,
+            Ok(None) => return false,
+            Err(error) => {
+                log::warn!("the key of a request cannot be opened: {error}");
+                return true;
+            }
+        };
+        let public_key = key.public_key().to_vec();
+        self.in_identities(move |store| match store.certificates() {
+            Ok(listed) => listed.iter().any(|found| {
+                store
+                    .der(&found.fingerprint)
+                    .is_none_or(|der| is_for_key(&der, &public_key))
+            }),
+            Err(error) => {
+                log::warn!("the certificates of this computer cannot be read: {error}");
+                true
+            }
+        })
+        .await
+    }
+
     async fn follow_one(
         &self,
         id: &Arc<()>,
@@ -992,6 +1069,9 @@ impl Session {
             {
                 self.end(requests, entry, EndReason::ReturnedToRegistered)
                     .await
+            }
+            State::Registered if entry.prepared && age >= PREPARED_ISSUE_MS => {
+                self.end(requests, entry, EndReason::NotIssued).await
             }
             other => Some(self.waiting(uuid, other)),
         }

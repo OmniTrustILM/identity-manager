@@ -401,7 +401,10 @@ impl InventoryView {
             .retain(|profile| !is_requested(&profile.uuid, waiting));
         self.requests = waiting
             .iter()
-            .filter(|entry| !matches!(entry.purpose, crate::requests::Purpose::Revoke { .. }))
+            .filter(|entry| {
+                !matches!(entry.purpose, crate::requests::Purpose::Revoke { .. })
+                    && entry.pending_switch().is_none()
+            })
             .map(|entry| {
                 let approval = followed.iter().any(|found| {
                     found.uuid.is_some()
@@ -1109,6 +1112,28 @@ mod tests {
 
         let view = InventoryView::new(Status::Never, None, false, true, true)
             .with_requests(&[revoking, waiting(Some("c-2"), "k-2", 20)], &[]);
+
+        assert_eq!(view.requests.len(), 1);
+        assert_eq!(view.requests[0].uuid.as_deref(), Some("c-2"));
+    }
+
+    #[test]
+    fn a_renewal_installed_but_waiting_for_its_sign_in_switch_is_not_listed_as_a_request() {
+        let mut switching = waiting(Some("c-1"), "k-1", 10);
+        switching.purpose = crate::requests::Purpose::Renew {
+            replaces: "c-0".to_owned(),
+            replaces_fingerprint: crate::identity::Fingerprint::of(&[1]),
+            sign_in: true,
+            same_key: false,
+            automatic: false,
+            switch: Some(crate::requests::PendingSwitch {
+                fingerprint: crate::identity::Fingerprint::of(&[2]),
+                failures: 0,
+            }),
+        };
+
+        let view = InventoryView::new(Status::Never, None, false, true, true)
+            .with_requests(&[switching, waiting(Some("c-2"), "k-2", 20)], &[]);
 
         assert_eq!(view.requests.len(), 1);
         assert_eq!(view.requests[0].uuid.as_deref(), Some("c-2"));

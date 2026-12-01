@@ -10,7 +10,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::ilm::IlmUrl;
-use crate::keys::Storage;
+use crate::keys::{KeyType, Storage};
 use crate::settings::{
     AutomaticRenewal, CheckMinutes, IdleMinutes, Layer, LogLevel, SignInMethod, WarnDays,
     parse_storage,
@@ -41,10 +41,16 @@ pub(crate) const SIGN_IN_PROVIDER: &str = "SignInProvider";
 pub(crate) const SIGN_IN_METHOD: &str = "SignInMethod";
 pub(crate) const KEY_STORAGES: &str = "KeyStorages";
 pub(crate) const DEFAULT_KEY_STORAGE: &str = "DefaultKeyStorage";
+pub(crate) const DEFAULT_KEY_TYPE: &str = "DefaultKeyType";
 pub(crate) const AUTOMATIC_RENEWAL: &str = "AutomaticRenewal";
 pub(crate) const COMPLETE_PREPARED: &str = "CompletePrepared";
 pub(crate) const REQUEST_PROFILES: &str = "RequestProfiles";
 pub(crate) const SIGN_IN_CERTIFICATE_PROFILE: &str = "SignInCertificateProfile";
+
+/// The key types policy may preselect.
+const DEFAULT_KEY_TYPES: [&str; 6] = [
+    "ecP256", "ecP384", "ecP521", "rsa2048", "rsa3072", "rsa4096",
+];
 
 /// What a policy value holds, as far as a policy template has to declare it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,7 +67,7 @@ pub enum Kind {
 }
 
 /// Every policy the reader knows, with its kind.
-pub const POLICIES: [(&str, Kind); 16] = [
+pub const POLICIES: [(&str, Kind); 17] = [
     (START_AT_LOGIN, Kind::Bool),
     (AUTOMATIC_UPDATES, Kind::Bool),
     (LOG_LEVEL, Kind::Choice(&["error", "warn", "info", "debug"])),
@@ -77,6 +83,7 @@ pub const POLICIES: [(&str, Kind); 16] = [
         DEFAULT_KEY_STORAGE,
         Kind::Choice(&["keychain", "software", "tpm"]),
     ),
+    (DEFAULT_KEY_TYPE, Kind::Choice(&DEFAULT_KEY_TYPES)),
     (
         AUTOMATIC_RENEWAL,
         Kind::Choice(&["off", "newKey", "sameKey"]),
@@ -93,10 +100,9 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
         match (name.as_str(), value) {
             (START_AT_LOGIN, PolicyValue::Bool(on)) => layer.start_at_login = Some(*on),
             (AUTOMATIC_UPDATES, PolicyValue::Bool(on)) => layer.automatic_updates = Some(*on),
-            (LOG_LEVEL, PolicyValue::Text(text)) => match parse_level(text) {
-                Some(level) => layer.log_level = Some(level),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (LOG_LEVEL, PolicyValue::Text(text)) => {
+                layer.log_level = valid(parse_level(text), name, source)
+            }
             (ILM_URL, PolicyValue::Text(text)) => match IlmUrl::parse(text) {
                 Ok(url) => layer.ilm_url = Some(url),
                 Err(error) => {
@@ -104,28 +110,24 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 }
             },
             (REQUIRE_UNLOCK, PolicyValue::Bool(on)) => layer.require_unlock = Some(*on),
-            (LOCK_AFTER_IDLE, PolicyValue::Int(minutes)) => match IdleMinutes::new(*minutes) {
-                Some(minutes) => layer.lock_after_idle = Some(minutes),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (CHECK_INTERVAL, PolicyValue::Int(minutes)) => match CheckMinutes::new(*minutes) {
-                Some(minutes) => layer.check_every = Some(minutes),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (EXPIRY_WARNING_DAYS, PolicyValue::Int(days)) => match WarnDays::new(*days) {
-                Some(days) => layer.warn_days = Some(days),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (LOCK_AFTER_IDLE, PolicyValue::Int(minutes)) => {
+                layer.lock_after_idle = valid(IdleMinutes::new(*minutes), name, source)
+            }
+            (CHECK_INTERVAL, PolicyValue::Int(minutes)) => {
+                layer.check_every = valid(CheckMinutes::new(*minutes), name, source)
+            }
+            (EXPIRY_WARNING_DAYS, PolicyValue::Int(days)) => {
+                layer.warn_days = valid(WarnDays::new(*days), name, source)
+            }
             (SIGN_IN_PROVIDER, PolicyValue::Text(text)) if !text.trim().is_empty() => {
                 layer.sign_in_provider = Some(text.trim().to_string());
             }
             (SIGN_IN_PROVIDER, PolicyValue::Text(_)) => {
                 log::warn!("policy {name} in {source} has an invalid value; ignored");
             }
-            (SIGN_IN_METHOD, PolicyValue::Text(text)) => match SignInMethod::parse(text) {
-                Some(method) => layer.sign_in_method = Some(method),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (SIGN_IN_METHOD, PolicyValue::Text(text)) => {
+                layer.sign_in_method = valid(SignInMethod::parse(text), name, source)
+            }
             (KEY_STORAGES, PolicyValue::Text(text)) => {
                 let storages = parse_storages(text, name, source);
                 if storages.is_empty() {
@@ -133,14 +135,15 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 }
                 layer.key_storages = Some(storages);
             }
-            (DEFAULT_KEY_STORAGE, PolicyValue::Text(text)) => match parse_storage(text) {
-                Some(storage) => layer.default_key_storage = Some(storage),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (AUTOMATIC_RENEWAL, PolicyValue::Text(text)) => match AutomaticRenewal::parse(text) {
-                Some(renewal) => layer.automatic_renewal = Some(renewal),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (DEFAULT_KEY_STORAGE, PolicyValue::Text(text)) => {
+                layer.default_key_storage = valid(parse_storage(text), name, source)
+            }
+            (DEFAULT_KEY_TYPE, PolicyValue::Text(text)) => {
+                layer.default_key_type = valid(parse_default_key_type(text), name, source)
+            }
+            (AUTOMATIC_RENEWAL, PolicyValue::Text(text)) => {
+                layer.automatic_renewal = valid(AutomaticRenewal::parse(text), name, source)
+            }
             (COMPLETE_PREPARED, PolicyValue::Bool(on)) => layer.complete_prepared = Some(*on),
             (REQUEST_PROFILES, PolicyValue::Text(text)) => {
                 layer.request_profiles = Some(
@@ -168,6 +171,7 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 | SIGN_IN_METHOD
                 | KEY_STORAGES
                 | DEFAULT_KEY_STORAGE
+                | DEFAULT_KEY_TYPE
                 | AUTOMATIC_RENEWAL
                 | COMPLETE_PREPARED
                 | REQUEST_PROFILES
@@ -180,6 +184,14 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
         }
     }
     layer
+}
+
+/// `parsed`, else none with a warning that the value of policy `name` is invalid.
+fn valid<T>(parsed: Option<T>, name: &str, source: &str) -> Option<T> {
+    if parsed.is_none() {
+        log::warn!("policy {name} in {source} has an invalid value; ignored");
+    }
+    parsed
 }
 
 /// The storages a comma-separated list names; unknown names are skipped with a warning.
@@ -197,6 +209,14 @@ fn parse_storages(text: &str, name: &str, source: &str) -> Vec<Storage> {
         }
     }
     storages
+}
+
+fn parse_default_key_type(text: &str) -> Option<KeyType> {
+    let text = text.trim();
+    DEFAULT_KEY_TYPES
+        .contains(&text)
+        .then(|| KeyType::parse(text))
+        .flatten()
 }
 
 fn parse_level(text: &str) -> Option<LogLevel> {
@@ -225,6 +245,7 @@ pub fn merge(machine: Layer, user: Layer) -> Layer {
         sign_in_method: machine.sign_in_method.or(user.sign_in_method),
         key_storages: machine.key_storages.or(user.key_storages),
         default_key_storage: machine.default_key_storage.or(user.default_key_storage),
+        default_key_type: machine.default_key_type.or(user.default_key_type),
         complete_prepared: machine.complete_prepared.or(user.complete_prepared),
         request_profiles: machine.request_profiles.or(user.request_profiles),
         sign_in_certificate_profile: machine
@@ -469,6 +490,33 @@ mod tests {
     }
 
     #[test]
+    fn the_default_key_type_sets_the_layer_and_a_bad_one_is_ignored() {
+        for (name, key_type) in [
+            ("ecP256", KeyType::EcP256),
+            ("ecP384", KeyType::EcP384),
+            ("ecP521", KeyType::EcP521),
+            ("rsa2048", KeyType::Rsa { bits: 2048 }),
+            ("rsa3072", KeyType::Rsa { bits: 3072 }),
+            ("rsa4096", KeyType::Rsa { bits: 4096 }),
+        ] {
+            let layer = to_layer(&raw(&[("DefaultKeyType", text(name))]), "test");
+            assert_eq!(layer.default_key_type, Some(key_type), "{name}");
+        }
+        for value in [
+            text("mlDsa65"),
+            text("rsa1024"),
+            text("rsa8192"),
+            text("ec"),
+            text(""),
+            PolicyValue::Int(1),
+            PolicyValue::Bool(true),
+        ] {
+            let layer = to_layer(&raw(&[("DefaultKeyType", value)]), "test");
+            assert_eq!(layer, Layer::default());
+        }
+    }
+
+    #[test]
     fn the_enrolment_keys_set_the_layer_and_a_wrong_type_is_ignored() {
         let layer = to_layer(
             &raw(&[("CompletePrepared", PolicyValue::Bool(true))]),
@@ -673,6 +721,7 @@ mod tests {
             warn_days: WarnDays::new(45),
             key_storages: Some(vec![Storage::Tpm]),
             default_key_storage: Some(Storage::Tpm),
+            default_key_type: Some(KeyType::EcP384),
             automatic_renewal: Some(AutomaticRenewal::SameKey),
             complete_prepared: Some(true),
             request_profiles: Some(vec!["Web".into()]),
@@ -689,6 +738,7 @@ mod tests {
         assert_eq!(merged.automatic_renewal, Some(AutomaticRenewal::SameKey));
         assert_eq!(merged.key_storages, Some(vec![Storage::Tpm]));
         assert_eq!(merged.default_key_storage, Some(Storage::Tpm));
+        assert_eq!(merged.default_key_type, Some(KeyType::EcP384));
         assert_eq!(merged.check_every, CheckMinutes::new(10));
         assert_eq!(merged.warn_days, WarnDays::new(45));
         assert_eq!(merged.require_unlock, Some(false));

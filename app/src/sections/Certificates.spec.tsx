@@ -697,6 +697,21 @@ test('the detail has an In ILM group for a managed, an unmanaged and an unknown 
     expect(detail().textContent).toContain('In ILMStateNot in ILM');
 });
 
+test('a certificate revoked in ILM looks revoked in the list and the detail, whatever ILM says of its validation', async () => {
+    const revoked = ilmCertificate('CLIENT1', { state: 'revoked', raProfile: { uuid: 'ra', name: 'Client certificates' } });
+    withInventory(inventory({ matches: { 'FP:one': revoked } }));
+    await render();
+
+    expect(options()[0]?.getAttribute('aria-label')).toBe('CLIENT1, Client authentication, Keychain, Expires in 212 days, Revoked in ILM');
+    expect(options()[0]?.querySelector('.text-bad')?.textContent).toBe('Revoked in ILM');
+    expect(options()[0]?.querySelector('.text-fine')).toBeNull();
+    expect(detail().textContent).toContain('In ILMStateRevokedValidationRevokedManagementRevoked in ILM');
+    expect(detail().textContent).toContain('Sign inRevoked in ILM');
+    expect(detail().textContent).not.toContain('Can sign in to ILM');
+    expect(detail().textContent).not.toContain('ValidationValid');
+    expect(detail().querySelector('.text-fine')).toBeNull();
+});
+
 test('ILM codes of the states and validation are shown as words', async () => {
     withInventory(
         inventory({ matches: { 'FP:one': ilmCertificate('X', { state: 'pending_approval', validationStatus: 'not_checked' }) } }),

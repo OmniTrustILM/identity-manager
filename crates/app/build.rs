@@ -58,6 +58,7 @@ fn main() {
                 "request_certificate",
                 "follow_request",
                 "stop_following_request",
+                "stop_waiting",
                 "open_prepared_forms",
                 "complete_certificate",
                 "decide_approval",

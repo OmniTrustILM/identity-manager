@@ -34,6 +34,36 @@ pub enum KeyType {
     MlDsa87,
 }
 
+impl KeyType {
+    /// The name the interface and policy use: `rsa2048`, `ecP256`, `mlDsa65` and so on.
+    pub fn name(self) -> String {
+        match self {
+            Self::Rsa { bits } => format!("rsa{bits}"),
+            Self::EcP256 => "ecP256".to_owned(),
+            Self::EcP384 => "ecP384".to_owned(),
+            Self::EcP521 => "ecP521".to_owned(),
+            Self::MlDsa44 => "mlDsa44".to_owned(),
+            Self::MlDsa65 => "mlDsa65".to_owned(),
+            Self::MlDsa87 => "mlDsa87".to_owned(),
+        }
+    }
+
+    /// The key type a [`name`](Self::name) stands for; none for any other text.
+    pub fn parse(name: &str) -> Option<Self> {
+        Some(match name {
+            "ecP256" => Self::EcP256,
+            "ecP384" => Self::EcP384,
+            "ecP521" => Self::EcP521,
+            "mlDsa44" => Self::MlDsa44,
+            "mlDsa65" => Self::MlDsa65,
+            "mlDsa87" => Self::MlDsa87,
+            other => Self::Rsa {
+                bits: other.strip_prefix("rsa")?.parse().ok()?,
+            },
+        })
+    }
+}
+
 /// Where a key is kept and the name that finds it again.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct KeyId {
@@ -48,9 +78,21 @@ pub struct Offer {
     pub types: Vec<KeyType>,
 }
 
-/// The key type to start with in a storage: EC P-256 when it is offered, else the first type; none when the
-/// storage offers no type.
-pub fn preferred(offer: &Offer) -> Option<KeyType> {
+/// The key type to start with in a storage: `wanted` when it is offered, else EC P-256 when it is offered, else
+/// the first type; none when the storage offers no type.
+pub fn preferred(offer: &Offer, wanted: Option<KeyType>) -> Option<KeyType> {
+    if let Some(wanted) = wanted {
+        if offer.types.contains(&wanted) {
+            return Some(wanted);
+        }
+        if !offer.types.is_empty() {
+            log::info!(
+                "the key storage {:?} does not offer the key type {}; the usual one is used",
+                offer.storage,
+                wanted.name()
+            );
+        }
+    }
     if offer.types.contains(&KeyType::EcP256) {
         Some(KeyType::EcP256)
     } else {

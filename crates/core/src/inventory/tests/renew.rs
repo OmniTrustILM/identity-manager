@@ -363,6 +363,22 @@ async fn a_renewal_whose_sign_in_has_not_moved_over_yet_counts_as_installed_else
 }
 
 #[tokio::test]
+async fn a_revocation_since_the_certificates_were_read_counts_until_they_are_read_again() {
+    let auto = Auto::expiring_in(10, &["detail", "renew"]).await;
+    auto.setup
+        .inventory
+        .set_local(std::slice::from_ref(&auto.old));
+    held(&auto.setup.inventory.held).revoked = true;
+
+    assert!(auto.setup.inventory.installed_elsewhere());
+
+    auto.setup
+        .inventory
+        .set_local(std::slice::from_ref(&auto.old));
+    assert!(!auto.setup.inventory.installed_elsewhere());
+}
+
+#[tokio::test]
 async fn a_refusal_is_not_kept_once_a_renewal_of_the_certificate_is_installed() {
     let auto = Auto::expiring_in(10, &["detail", "renew"]).await;
     let other = Fingerprint::of(b"another certificate");
@@ -925,4 +941,29 @@ async fn a_revocation_of_another_certificate_is_not_shown() {
     let view = auto.view_with(&[other]).await.unwrap();
 
     assert_eq!(view.revoking, None);
+}
+
+#[tokio::test]
+async fn a_certificate_revoked_in_ilm_offers_no_revocation_though_ilm_still_lists_it() {
+    let auto = Auto::expiring_in(400, &["detail", "revoke"]).await;
+    let mut found = certificate("c-old", &auto.old.fingerprint, true);
+    found["state"] = json!("revoked");
+    auto.setup
+        .mock("POST", SEARCH)
+        .and(body_string_contains("FINGERPRINT"))
+        .respond_with(page(vec![found], 1))
+        .with_priority(1)
+        .mount(&auto.setup.world.ilm)
+        .await;
+
+    assert_eq!(auto.view_with(&[]).await, None);
+}
+
+#[tokio::test]
+async fn an_issued_certificate_ilm_lets_the_person_revoke_offers_a_revocation() {
+    let auto = Auto::expiring_in(400, &["detail", "revoke"]).await;
+
+    let view = auto.view_with(&[]).await.unwrap();
+
+    assert!(view.can_revoke && !view.renewable);
 }

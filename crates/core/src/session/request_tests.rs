@@ -17,15 +17,18 @@ use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 use x509_parser::certification_request::X509CertificationRequest;
 use x509_parser::prelude::FromDer;
 
+use super::renew_tests::Holds;
 use super::tests::{LOG, World, capture_logs};
 use super::{
     EndReason, Followed, Installed, Outcome, RequestError, RequestForms, RequestInput, SessionView,
+    StopError,
 };
 use crate::attributes::fixtures::{
     default_request_set, definition, demo_request_set, mapped, upn_request_set, with,
 };
 use crate::attributes::{FormView, Needs};
-use crate::enrolment::Enrolments;
+use crate::enrolment::{Enrolments, prepared_key};
+use crate::identity::Fingerprint;
 use crate::ilm::IlmUrl;
 use crate::ilm::certificates::State;
 use crate::ilm::issue::Challenge;
@@ -36,7 +39,7 @@ use crate::keys::testing::InMemoryStorage;
 use crate::keys::{
     KeyError, KeyStorage, KeyType, NameType, RequestSubject, Storage, Unmappable, signing_request,
 };
-use crate::requests::{Purpose, Requests, Waiting};
+use crate::requests::{PendingSwitch, Purpose, Requests, Waiting};
 use crate::session::{Completion, FormInput};
 
 const REQUEST_ATTRIBUTES: &str = "/api/v1/certificates/csr/attributes";
@@ -46,6 +49,7 @@ const CUSTOM: &str = "/api/v1/attributes/custom/resources/certificates";
 const ISSUE: &str = "/api/v2/operations/authorities/auth-1/raProfiles/ra-1/certificates";
 const DAY: i64 = 86_400_000;
 const MINUTES: i64 = 10 * 60_000;
+const HOUR: i64 = 3_600_000;
 
 fn now() -> i64 {
     SystemTime::now()
@@ -1589,9 +1593,40 @@ async fn a_state_that_is_not_known_to_be_the_end_keeps_the_request() {
 }
 
 #[tokio::test]
-async fn a_prepared_certificate_with_its_request_attached_keeps_waiting_however_old() {
+async fn a_prepared_certificate_not_issued_an_hour_after_its_request_was_attached_ends_the_request()
+{
     let requesting = Requesting::new().await;
-    requesting.seed(Some("c-1"), true, now() - DAY);
+    let mut entry = requesting.seed(Some("c-1"), true, now() - HOUR);
+    entry.enrolled = true;
+    requesting.requests.add(entry).unwrap();
+    requesting
+        .state_is(
+            "c-1",
+            json!({ "state": "registered", "certificateRequest": { "content": "AQID" } }),
+        )
+        .await;
+
+    let found = requesting.follow().await;
+
+    assert_eq!(
+        Requesting::outcomes(&found),
+        [Outcome::Ended(EndReason::NotIssued)]
+    );
+    requesting.nothing_left();
+    let who = requesting.world.session.signed_in_as().unwrap();
+    assert!(
+        requesting
+            .enrolments
+            .standing(&who.ilm, &who.username)
+            .unwrap()
+            .failed_within_a_day(&prepared_key("c-1"), now())
+    );
+}
+
+#[tokio::test]
+async fn a_prepared_certificate_with_its_request_attached_waits_for_less_than_an_hour() {
+    let requesting = Requesting::new().await;
+    requesting.seed(Some("c-1"), true, now() - HOUR + MINUTES);
     requesting
         .state_is(
             "c-1",
@@ -1606,6 +1641,185 @@ async fn a_prepared_certificate_with_its_request_attached_keeps_waiting_however_
         [Outcome::Waiting(State::Registered)]
     );
     requesting.only_a_request_is_left();
+}
+
+// Stopping a wait.
+
+#[tokio::test]
+async fn stopping_a_waiting_request_forgets_it_and_deletes_its_key_without_asking_ilm() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+    let asked = requesting
+        .world
+        .ilm
+        .received_requests()
+        .await
+        .unwrap()
+        .len();
+
+    let stopped = requesting
+        .world
+        .session
+        .stop_waiting(entry.uuid.as_deref(), entry.since)
+        .await;
+
+    assert_eq!(stopped, Ok(Some(Outcome::Ended(EndReason::Stopped))));
+    requesting.nothing_left();
+    assert_eq!(
+        requesting
+            .world
+            .ilm
+            .received_requests()
+            .await
+            .unwrap()
+            .len(),
+        asked
+    );
+}
+
+#[tokio::test]
+async fn a_request_never_sent_can_be_stopped() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(None, false, now());
+
+    let stopped = requesting
+        .world
+        .session
+        .stop_waiting(None, entry.since)
+        .await;
+
+    assert_eq!(stopped, Ok(Some(Outcome::Ended(EndReason::Stopped))));
+    requesting.nothing_left();
+}
+
+#[tokio::test]
+async fn stopping_a_request_that_is_not_waiting_any_more_does_nothing() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+
+    for (uuid, since) in [(Some("c-2"), entry.since), (Some("c-1"), entry.since + 1)] {
+        let stopped = requesting.world.session.stop_waiting(uuid, since).await;
+
+        assert_eq!(stopped, Ok(None));
+    }
+    requesting.only_a_request_is_left();
+}
+
+#[tokio::test]
+async fn a_revocation_or_an_installed_renewal_cannot_be_stopped() {
+    let switch = PendingSwitch {
+        fingerprint: Fingerprint::of(b"new"),
+        failures: 0,
+    };
+    for purpose in [
+        Purpose::Revoke {
+            certificate: "c-0".into(),
+            fingerprint: Fingerprint::of(b"old"),
+            remove: false,
+        },
+        Purpose::Renew {
+            replaces: "c-0".into(),
+            replaces_fingerprint: Fingerprint::of(b"old"),
+            sign_in: true,
+            same_key: false,
+            automatic: false,
+            switch: Some(switch),
+        },
+    ] {
+        let requesting = Requesting::new().await;
+        let mut entry = requesting.seed(Some("c-1"), false, now());
+        entry.purpose = purpose;
+        requesting.requests.add(entry.clone()).unwrap();
+
+        let stopped = requesting
+            .world
+            .session
+            .stop_waiting(entry.uuid.as_deref(), entry.since)
+            .await;
+
+        assert_eq!(stopped, Err(StopError::NotWaiting));
+        requesting.only_a_request_is_left();
+    }
+}
+
+#[tokio::test]
+async fn a_request_whose_certificate_is_on_the_computer_or_may_be_cannot_be_stopped() {
+    for (listed, unreadable) in [(true, false), (true, true), (false, false)] {
+        let mut requesting = Requesting::new().await;
+        let entry = requesting.seed(Some("c-1"), false, now());
+        let (leaf, _) = requesting.serve_issued("c-1", &entry).await;
+        let hidden = if unreadable {
+            vec![Fingerprint::of(&leaf)]
+        } else {
+            Vec::new()
+        };
+        let held = listed.then(|| vec![leaf]);
+        requesting.world.session = requesting
+            .world
+            .session
+            .with_identities(Arc::new(Holds(held, hidden)));
+
+        let stopped = requesting
+            .world
+            .session
+            .stop_waiting(entry.uuid.as_deref(), entry.since)
+            .await;
+
+        assert_eq!(stopped, Err(StopError::NotWaiting));
+        requesting.only_a_request_is_left();
+    }
+}
+
+#[tokio::test]
+async fn a_request_whose_key_cannot_be_opened_is_not_stopped() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+    requesting.keys.fail_opening(true);
+
+    let stopped = requesting
+        .world
+        .session
+        .stop_waiting(entry.uuid.as_deref(), entry.since)
+        .await;
+
+    assert_eq!(stopped, Err(StopError::NotWaiting));
+    requesting.only_a_request_is_left();
+}
+
+#[tokio::test]
+async fn a_request_whose_key_cannot_be_deleted_is_not_stopped() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+    requesting.keys.fail_deleting(true);
+
+    let stopped = requesting
+        .world
+        .session
+        .stop_waiting(entry.uuid.as_deref(), entry.since)
+        .await;
+
+    assert_eq!(stopped, Err(StopError::KeyKept));
+    requesting.only_a_request_is_left();
+}
+
+#[tokio::test]
+async fn a_stop_waits_for_a_follow_running_at_the_same_time() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+    requesting.state_code("c-1", "failed").await;
+    let session = &requesting.world.session;
+
+    let (found, stopped) = tokio::join!(
+        session.follow(),
+        session.stop_waiting(entry.uuid.as_deref(), entry.since)
+    );
+
+    assert_eq!(
+        Requesting::outcomes(&found),
+        [Outcome::Ended(EndReason::Failed)]
+    );
+    assert_eq!(stopped, Ok(None));
+    requesting.nothing_left();
 }
 
 #[tokio::test]
@@ -2067,6 +2281,29 @@ async fn the_summary_lists_the_requests_still_waiting_and_drops_them_when_they_a
     assert!(!summary.needs_attention());
     inventory.forget();
     assert!(inventory.summary().is_none());
+}
+
+#[tokio::test]
+async fn a_stopped_request_leaves_the_summary_at_once() {
+    let requesting = Requesting::new().await;
+    let entry = requesting.seed(Some("c-1"), false, now());
+    requesting.state_code("c-1", "pending_issue").await;
+    let folder = tempfile::tempdir().unwrap();
+    let inventory = Inventory::new(folder.path());
+    let session = &requesting.world.session;
+    inventory.adopt(session);
+    inventory.set_local(&[]);
+    inventory.follow(session).await;
+    assert_eq!(inventory.summary().unwrap().attention.len(), 1);
+
+    let stopped = inventory
+        .stop_waiting(session, Some("c-1"), entry.since)
+        .await;
+
+    assert_eq!(stopped, Ok(Some(Outcome::Ended(EndReason::Stopped))));
+    assert!(inventory.summary().unwrap().attention.is_empty());
+    assert!(inventory.followed().is_empty());
+    requesting.nothing_left();
 }
 
 #[tokio::test]

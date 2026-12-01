@@ -303,6 +303,11 @@ export function stopFollowingRequest(certificate: string): Promise<void> {
     return invoke<void>('stop_following_request', { certificate });
 }
 
+/** Stops waiting for a request of the person: the app forgets it and deletes its new key; ILM is not asked. */
+export function stopWaiting(uuid: string | null, since: number): Promise<void> {
+    return invoke<void>('stop_waiting', { uuid, since });
+}
+
 /** Approves or rejects a request waiting for the person; rejects with an `ApprovalFailure`. The comment goes to ILM only. */
 export function decideApproval(uuid: string, decision: ApprovalDecision, comment: string | null): Promise<void> {
     return invoke<void>('decide_approval', { uuid, decision, comment });

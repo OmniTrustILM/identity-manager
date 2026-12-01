@@ -22,7 +22,7 @@ use im_core::renewal::store::Renewals;
 use im_core::requests::Waiting;
 use im_core::session::{
     ChangeError, Enrolled, Followed, FormInput, Outcome, Session, SessionView, SignInByPolicy,
-    SignedInAs,
+    SignedInAs, StopError,
 };
 use im_core::{AppInfo, Platform};
 use serde::Serialize;
@@ -549,7 +549,8 @@ impl<R: Runtime> Ilm<R> {
     }
 
     /// Follows the requests for certificates, and tells the windows and the tray when how they stand changed. An
-    /// installed certificate is read from the store at once, so the summary counts it.
+    /// installed certificate is read from the store at once, so the summary counts it; a revocation asks ILM
+    /// again, so the certificate shows its new state.
     pub(crate) async fn follow(&self) -> Vec<Followed> {
         let (found, changed) = self.inventory.follow(&self.session).await;
         if changed {
@@ -562,8 +563,30 @@ impl<R: Runtime> Ilm<R> {
             }
             self.publish_summary();
             self.changed();
+            if revoked(&found)
+                && let Err(error) = self.check_inventory(Trigger::Action).await
+            {
+                log::warn!("ILM was not asked again after a revocation: {error}");
+            }
         }
         found
+    }
+
+    /// Stops waiting for a request, and tells the windows and the tray that it is gone.
+    pub(crate) async fn stop_waiting(
+        &self,
+        uuid: Option<&str>,
+        since: i64,
+    ) -> Result<(), StopError> {
+        let stopped = self
+            .inventory
+            .stop_waiting(&self.session, uuid, since)
+            .await?;
+        if stopped.is_some() {
+            self.publish_summary();
+            self.changed();
+        }
+        Ok(())
     }
 
     pub(crate) fn notices(&self) -> &Notices {
@@ -758,6 +781,13 @@ pub async fn local_certificates<R: Runtime>(
     list(&guard, store, cfg!(target_os = "macos")).await
 }
 
+/// Whether one of the followed requests revoked a certificate.
+fn revoked(found: &[Followed]) -> bool {
+    found
+        .iter()
+        .any(|followed| matches!(followed.outcome, Outcome::Revoked { .. }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -886,5 +916,26 @@ mod tests {
             read(unreadable(), false).unwrap_err(),
             "Cannot read the certificate store."
         );
+    }
+
+    fn followed(outcome: Outcome) -> Followed {
+        Followed {
+            uuid: Some("c-1".to_owned()),
+            label: "web".to_owned(),
+            outcome,
+            replaces: None,
+            enrolled: false,
+        }
+    }
+
+    #[test]
+    fn a_follow_that_revoked_a_certificate_asks_ilm_again() {
+        let fingerprint = Fingerprint::of(b"der");
+        assert!(revoked(&[
+            followed(Outcome::NotRevoked),
+            followed(Outcome::Revoked { fingerprint }),
+        ]));
+        assert!(!revoked(&[followed(Outcome::NotRevoked)]));
+        assert!(!revoked(&[]));
     }
 }

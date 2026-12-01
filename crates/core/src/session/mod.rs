@@ -59,6 +59,7 @@ pub use enrol::{Enrolled, SignInByPolicy};
 pub use renew::RenewalTarget;
 pub use request::{
     Completion, EndReason, Followed, Installed, Outcome, RequestError, RequestForms, RequestInput,
+    StopError,
 };
 pub use store::{Item, KeyringStore, MemoryStore, RefreshStore, StoreError};
 

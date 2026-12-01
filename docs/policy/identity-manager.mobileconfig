@@ -41,6 +41,8 @@
 			<string>keychain</string>
 			<key>DefaultKeyStorage</key>
 			<string>keychain</string>
+			<key>DefaultKeyType</key>
+			<string>ecP256</string>
 			<key>CompletePrepared</key>
 			<true/>
 			<key>RequestProfiles</key>

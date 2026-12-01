@@ -27,6 +27,7 @@ let root: Root;
 let current: InventoryView | null;
 let calls: string[];
 let decisions: unknown[];
+let stops: unknown[];
 let answer: () => unknown;
 
 beforeEach(() => {
@@ -37,12 +38,17 @@ beforeEach(() => {
     current = null;
     calls = [];
     decisions = [];
+    stops = [];
     answer = () => undefined;
     mockIPC(
         (command, args) => {
             calls.push(command);
             if (command === 'ilm_status') {
                 return current;
+            }
+            if (command === 'stop_waiting') {
+                stops.push(args);
+                return answer();
             }
             if (command === 'decide_approval') {
                 decisions.push(args);
@@ -136,11 +142,13 @@ test('the page lists what is ready and what is in progress, with the counts in t
         'Remote desktopCorporate VPNLocked after too many attemptsAsk your administrator',
         'No registrationCorporate VPNIssue…',
     ]);
-    expect(rows('My requests')[0]).toBe(`S/MIME emailRequested ${strings.time(since)}Waiting for approval`);
+    expect(rows('My requests')[0]).toBe(`S/MIME emailRequested ${strings.time(since)}Waiting for approvalStop waiting…`);
     expect(rows('My requests')[1]).toContain('Being issued');
     expect([...container.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual([
         'Issue VPN gateway access',
         'Issue No registration',
+        'Stop waiting for S/MIME email',
+        'Stop waiting for Developer signing',
     ]);
 });
 
@@ -480,4 +488,81 @@ test('the row leaves once the inventory no longer lists the profile', async () =
     expect(button('Request Servers')).toBeNull();
     await change(inventory());
     expect(groups()).toEqual(['Nothing to issue or follow']);
+});
+
+test('every request of the person has Stop waiting…, named after it, and the other rows do not', async () => {
+    await render(
+        inventory({
+            asked: [{ uuid: 'ra-1', name: 'Servers' }],
+            prepared: [prepared('Laptop', null)],
+            requests: [waiting('VPN', 'beingIssued', 1), waiting('S/MIME email', 'pendingApproval', 2)],
+        }),
+    );
+
+    expect(button('Stop waiting for VPN').textContent).toBe('Stop waiting…');
+    expect(button('Stop waiting for S/MIME email').textContent).toBe('Stop waiting…');
+    expect(container.querySelectorAll('button[aria-label^="Stop waiting"]')).toHaveLength(2);
+});
+
+test('Stop waiting… asks first, and Keep waiting stops nothing', async () => {
+    await render(inventory({ requests: [waiting('VPN', 'beingIssued', 1)] }));
+
+    await click(button('Stop waiting for VPN'));
+
+    expect(dialog().open).toBe(true);
+    expect(dialog().querySelector('h2')?.textContent).toBe('Stop waiting for VPN?');
+    expect(dialog().textContent).toContain(
+        'Identity Manager forgets this request and deletes the new private key made for it. ILM may still issue the certificate; it will not be installed here.',
+    );
+    expect(dialogButton('Stop waiting').className).toContain('bg-bad');
+    await click(dialogButton('Keep waiting'));
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(stops).toEqual([]);
+});
+
+test('Stop waiting stops the request it was asked for, and the row leaves with the inventory', async () => {
+    await render(inventory({ requests: [{ ...waiting('VPN', 'beingIssued', 7), uuid: 'c-1' }, waiting('Mail', 'beingIssued', 8)] }));
+
+    await click(button('Stop waiting for VPN'));
+    await click(dialogButton('Stop waiting'));
+
+    expect(stops).toEqual([{ uuid: 'c-1', since: 7 }]);
+    expect(container.querySelector('dialog')).toBeNull();
+    await change(inventory({ requests: [waiting('Mail', 'beingIssued', 8)] }));
+    expect(button('Stop waiting for VPN')).toBeNull();
+    expect(rows('My requests')).toHaveLength(1);
+});
+
+test('the buttons are off while a stop is on its way', async () => {
+    let finish: () => void = () => undefined;
+    answer = () => new Promise<void>((resolve) => (finish = resolve));
+    await render(inventory({ requests: [waiting('VPN', 'beingIssued', 1)] }));
+
+    await click(button('Stop waiting for VPN'));
+    await click(dialogButton('Stop waiting'));
+
+    expect(dialogButton('Stop waiting').disabled).toBe(true);
+    expect(dialogButton('Keep waiting').disabled).toBe(true);
+    await act(async () => finish());
+    expect(container.querySelector('dialog')).toBeNull();
+});
+
+test('a stop that fails says why in the dialog, which stays open', async () => {
+    answer = () => Promise.reject('The private key of this request could not be deleted. Try again.');
+    await render(inventory({ requests: [waiting('VPN', 'beingIssued', 1)] }));
+
+    await click(button('Stop waiting for VPN'));
+    await click(dialogButton('Stop waiting'));
+
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toBe('The private key of this request could not be deleted. Try again.');
+    expect(dialogButton('Stop waiting').disabled).toBe(false);
+});
+
+test('the stop dialog closes when its request leaves the list', async () => {
+    await render(inventory({ requests: [waiting('VPN', 'beingIssued', 1), waiting('Mail', 'beingIssued', 2)] }));
+    await click(button('Stop waiting for VPN'));
+
+    await change(inventory({ requests: [waiting('Mail', 'beingIssued', 2)] }));
+
+    expect(container.querySelector('dialog')).toBeNull();
 });

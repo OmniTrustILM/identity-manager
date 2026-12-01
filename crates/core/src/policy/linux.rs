@@ -136,13 +136,17 @@ mod tests {
     #[test]
     fn key_storage_strings_reach_the_layer() {
         use crate::keys::Storage;
-        let json = br#"{"KeyStorages": "software, tpm", "DefaultKeyStorage": "tpm"}"#;
+        let json = br#"{"KeyStorages": "software, tpm", "DefaultKeyStorage": "tpm", "DefaultKeyType": "rsa3072"}"#;
         let layer = to_layer(&parse_json(json, "test"), "test");
         assert_eq!(
             layer.key_storages,
             Some(vec![Storage::Software, Storage::Tpm])
         );
         assert_eq!(layer.default_key_storage, Some(Storage::Tpm));
+        assert_eq!(
+            layer.default_key_type,
+            Some(crate::keys::KeyType::Rsa { bits: 3072 })
+        );
         let layer = to_layer(&parse_json(br#"{"KeyStorages": ["tpm"]}"#, "test"), "test");
         assert_eq!(layer.key_storages, None);
     }

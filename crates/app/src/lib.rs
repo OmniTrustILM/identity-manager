@@ -143,6 +143,7 @@ fn builder<R: Runtime>(mode: Mode) -> tauri::Builder<R> {
             request::request_certificate,
             request::follow_request,
             request::stop_following_request,
+            request::stop_waiting,
             request::open_prepared_forms,
             request::complete_certificate,
             approvals::decide_approval

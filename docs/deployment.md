@@ -24,12 +24,24 @@ Check what you download before you deploy it; see "Verify a download".
 Each person needs an account in ILM that can sign in through the identity provider you set up, see
 [sign-in.md](sign-in.md). Give them a role with only the permissions of what Identity Manager does for them:
 
-| Permission            | Needed for                                                  |
-|-----------------------|-------------------------------------------------------------|
-| `certificates:list`   | Finding the person's certificates in ILM to renew or revoke |
-| `certificates:create` | Requesting a certificate, also by policy, and renewing      |
-| `certificates:renew`  | Renewing a certificate, also automatically                  |
-| `certificates:revoke` | Revoking a certificate                                      |
+| Permission            | Needed for                                                           |
+|-----------------------|----------------------------------------------------------------------|
+| `certificates:list`   | Finding the person's certificates in ILM to renew or revoke          |
+| `certificates:create` | Requesting a certificate, also by policy, and renewing               |
+| `certificates:issue`  | Issuing every request, also a certificate an administrator prepared  |
+| `certificates:renew`  | Renewing a certificate, also automatically                           |
+| `certificates:revoke` | Revoking a certificate                                               |
+
+Allow these object by object, on just the RA Profiles the person uses and the authorities they belong to:
+
+| Object        | Actions          | Needed for                                                              |
+|---------------|------------------|-------------------------------------------------------------------------|
+| `raProfiles`  | `list`, `detail` | Choosing an RA Profile, and every request, renewal, revocation and form |
+| `authorities` | `list`, `detail` | The same: ILM checks the authority of the RA Profile each time          |
+
+When ILM takes roles from the identity provider's token and keeps them in step with it (the `SYNC_POLICY` of
+`sync-data` in ILM's authentication service), a role given only in ILM is removed at the person's next sign-in. Map
+the role in the identity provider instead.
 
 ILM decides every action. Without a permission the app shows no control for the action or reports that ILM does not
 allow it. Completing a certificate that an administrator prepared for the person is decided by ILM too. See

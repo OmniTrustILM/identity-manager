@@ -381,7 +381,8 @@ impl super::Inventory {
         entries(&held, plan)
             .into_iter()
             .filter_map(|entry| {
-                let can_revoke = entry.allowed.iter().any(|action| action == "revoke");
+                let can_revoke = entry.ilm.state == State::Issued
+                    && entry.allowed.iter().any(|action| action == "revoke");
                 let revoking = waiting
                     .iter()
                     .any(|found| found.revokes() == Some(entry.ilm.uuid.as_str()))

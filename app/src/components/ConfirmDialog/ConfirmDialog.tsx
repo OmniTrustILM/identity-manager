@@ -15,6 +15,7 @@ export function ConfirmDialog({
     children,
     extra,
     confirmLabel,
+    cancelLabel = strings.cancel,
     destructive = false,
     busy,
     macos,
@@ -26,6 +27,7 @@ export function ConfirmDialog({
     /** More under the message, such as a field or an error. */
     extra?: ReactNode;
     confirmLabel: string;
+    cancelLabel?: string;
     /** The confirming button is red: the answer cannot be taken back. */
     destructive?: boolean;
     busy: boolean;
@@ -72,7 +74,7 @@ export function ConfirmDialog({
     );
     const cancelButton = (
         <button tabIndex={0} type="button" disabled={busy} onClick={onCancel} className={secondary}>
-            {strings.cancel}
+            {cancelLabel}
         </button>
     );
 

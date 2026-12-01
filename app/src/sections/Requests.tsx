@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppInfo } from '../app-info';
-import type { AskedProfile, InventoryView, MyRequestView, PreparedView, RaProfileChoice } from '../bridge';
+import { type AskedProfile, type InventoryView, type MyRequestView, type PreparedView, type RaProfileChoice, stopWaiting } from '../bridge';
+import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
+import { refusal } from '../followed';
 import { strings } from '../strings';
 import { useInventory } from '../useInventory';
 import { Approvals } from './Approvals';
@@ -9,6 +11,7 @@ import { Request } from './Request';
 
 const day = 24 * 60 * 60 * 1000;
 const issueButton = 'h-control shrink-0 rounded-control bg-accent px-s3 text-body text-on-accent';
+const stopButton = 'h-control shrink-0 rounded-control border border-button-edge bg-button px-s3 text-body text-primary';
 
 /** Whether the section has something to show: a request waiting for the person's approval, a certificate prepared in advance, a profile the organization asks for or a request of the person. */
 export const hasRequests = (inventory: InventoryView | null) =>
@@ -76,7 +79,7 @@ function AskedRow({ profile, onRequest }: Readonly<{ profile: AskedProfile; onRe
     );
 }
 
-function RequestRow({ request }: Readonly<{ request: MyRequestView }>) {
+function RequestRow({ request, onStop }: Readonly<{ request: MyRequestView; onStop: () => void }>) {
     return (
         <li className={row}>
             <div className="flex min-w-0 flex-1 flex-col">
@@ -87,7 +90,47 @@ function RequestRow({ request }: Readonly<{ request: MyRequestView }>) {
                 <span aria-hidden className="size-s2 shrink-0 rounded-full bg-accent" />
                 {request.state === 'pendingApproval' ? strings.waitingForApproval : strings.beingIssued}
             </span>
+            <button type="button" aria-label={strings.stopWaitingNamed(request.label)} onClick={onStop} className={stopButton}>
+                {strings.stopWaitingEllipsis}
+            </button>
         </li>
+    );
+}
+
+const requestKey = (request: MyRequestView) => `${request.uuid ?? request.label}-${request.since}`;
+
+/** Asks before the app stops waiting for `request`, and says why when it could not. */
+function StopDialog({ request, macos, onClose }: Readonly<{ request: MyRequestView; macos: boolean; onClose: () => void }>) {
+    const [busy, setBusy] = useState(false);
+    const [problem, setProblem] = useState<string | null>(null);
+    const stop = () => {
+        setBusy(true);
+        setProblem(null);
+        stopWaiting(request.uuid, request.since).then(onClose, (error) => {
+            setBusy(false);
+            setProblem(refusal(error, strings.stopWaitingFailed));
+        });
+    };
+    return (
+        <ConfirmDialog
+            title={strings.stopWaitingTitle(request.label)}
+            confirmLabel={strings.stopWaiting}
+            cancelLabel={strings.keepWaiting}
+            destructive
+            busy={busy}
+            macos={macos}
+            onConfirm={stop}
+            onCancel={onClose}
+            extra={
+                problem !== null && (
+                    <p role="alert" className="text-caption text-bad">
+                        {problem}
+                    </p>
+                )
+            }
+        >
+            {strings.stopWaitingText}
+        </ConfirmDialog>
     );
 }
 
@@ -106,10 +149,18 @@ export function Requests() {
     const { inventory } = useInventory();
     const [issuing, setIssuing] = useState<PreparedView | null>(null);
     const [requesting, setRequesting] = useState<AskedProfile | null>(null);
+    const [stoppingKey, setStoppingKey] = useState<string | null>(null);
     const approvals = inventory?.approvals ?? [];
     const prepared = inventory?.prepared ?? [];
     const asked = inventory?.asked ?? [];
     const requests = inventory?.requests ?? [];
+    // A request that left the list, ended or stopped elsewhere, is not asked about any more.
+    const stopping = requests.find((request) => requestKey(request) === stoppingKey) ?? null;
+    useEffect(() => {
+        if (stopping === null) {
+            setStoppingKey(null);
+        }
+    }, [stopping]);
     const now = Date.now();
     const ready = prepared.filter((candidate) => standing(candidate, now).kind === 'ready').length;
     const summary = strings.requestsSummary(asked.length, approvals.length, ready, requests.length);
@@ -138,7 +189,7 @@ export function Requests() {
             {requests.length > 0 && (
                 <Group title={strings.myRequests}>
                     {requests.map((request) => (
-                        <RequestRow key={request.uuid ?? `${request.label}-${request.since}`} request={request} />
+                        <RequestRow key={requestKey(request)} request={request} onStop={() => setStoppingKey(requestKey(request))} />
                     ))}
                 </Group>
             )}
@@ -148,6 +199,7 @@ export function Requests() {
                     <p className="text-body text-secondary">{strings.nothingToIssueHint}</p>
                 </div>
             )}
+            {stopping && <StopDialog request={stopping} macos={platform === 'macos'} onClose={() => setStoppingKey(null)} />}
             {requesting && <Request profiles={[choiceOf(requesting)]} asked platform={platform} onClose={() => setRequesting(null)} />}
             {issuing && <Request prepared={issuing} platform={platform} onClose={() => setIssuing(null)} />}
         </div>

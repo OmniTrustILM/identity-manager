@@ -115,6 +115,7 @@ fn every_policy_of_the_table_reaches_the_layer() {
         sign_in_method,
         key_storages,
         default_key_storage,
+        default_key_type,
         complete_prepared,
         request_profiles,
         sign_in_certificate_profile,
@@ -138,6 +139,7 @@ fn every_policy_of_the_table_reaches_the_layer() {
         ("SignInMethod", sign_in_method.is_some()),
         ("KeyStorages", key_storages.is_some()),
         ("DefaultKeyStorage", default_key_storage.is_some()),
+        ("DefaultKeyType", default_key_type.is_some()),
         ("CompletePrepared", complete_prepared.is_some()),
         ("RequestProfiles", request_profiles.is_some()),
         (

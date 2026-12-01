@@ -154,7 +154,7 @@ impl IdentityStore for OpensAny {
 }
 
 /// A store that holds the given certificates, or cannot be read, and cannot read the DER of `unreadable`.
-struct Holds(Option<Vec<Vec<u8>>>, Vec<Fingerprint>);
+pub(super) struct Holds(pub(super) Option<Vec<Vec<u8>>>, pub(super) Vec<Fingerprint>);
 
 impl IdentityStore for Holds {
     fn certificates(&self) -> Result<Vec<LocalCertificate>, StoreUnreadable> {

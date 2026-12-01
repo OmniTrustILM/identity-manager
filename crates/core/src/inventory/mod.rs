@@ -41,7 +41,9 @@ use crate::ilm::issue::{IssuedState, StateError, read_state, state_request};
 use crate::ilm::profile::{IlmError, SignInCertificate, profile_request, read_profile};
 use crate::renewal;
 use crate::requests::Waiting;
-use crate::session::{CallError, Followed, Outcome as FollowOutcome, Session, SignedInAs};
+use crate::session::{
+    CallError, Followed, Outcome as FollowOutcome, Session, SignedInAs, StopError,
+};
 use crate::settings::WarnDays;
 
 const UNREACHABLE: &str = "ILM cannot be reached.";
@@ -189,6 +191,8 @@ struct Held {
     /// The certificates on this computer as the latest check or the start read them: no DER.
     /// None until a check or the start has read them.
     local: Option<Vec<LocalCertificate>>,
+    /// A follow found a revocation done after `local` was read, which may have removed a certificate.
+    revoked: bool,
     days: WarnDays,
     summary: Option<Summary>,
     /// How the requests for certificates stood at the latest check.
@@ -394,19 +398,21 @@ impl Inventory {
     }
 
     /// Whether a certificate a follow installed is not among the certificates read from this computer, or may not
-    /// be: a renewal whose sign-in has not moved over yet does not name its certificate.
+    /// be: a renewal whose sign-in has not moved over yet does not name its certificate. A revocation since they
+    /// were read counts too, as it changes ILM's answer and may have removed a certificate.
     pub fn installed_elsewhere(&self) -> bool {
         let held = held(&self.held);
         let Some(local) = &held.local else {
             return false;
         };
-        held.followed.iter().any(|entry| match &entry.outcome {
-            FollowOutcome::Installed(installed) => !local
-                .iter()
-                .any(|found| found.fingerprint == installed.fingerprint),
-            FollowOutcome::SwitchPending { .. } => true,
-            _ => false,
-        })
+        held.revoked
+            || held.followed.iter().any(|entry| match &entry.outcome {
+                FollowOutcome::Installed(installed) => !local
+                    .iter()
+                    .any(|found| found.fingerprint == installed.fingerprint),
+                FollowOutcome::SwitchPending { .. } => true,
+                _ => false,
+            })
     }
 
     /// Waits for the enrolment that is running, and keeps any other from starting while the guard lives.
@@ -517,6 +523,7 @@ impl Inventory {
     pub fn set_local(&self, local: &[LocalCertificate]) {
         let mut held = held(&self.held);
         held.local = Some(local.to_vec());
+        held.revoked = false;
         held.rebuild(self.zone);
     }
 
@@ -617,7 +624,11 @@ impl Inventory {
         trigger: Trigger,
         local: &[LocalCertificate],
     ) -> Status {
-        held(&self.held).local = Some(local.to_vec());
+        {
+            let mut held = held(&self.held);
+            held.local = Some(local.to_vec());
+            held.revoked = false;
+        }
         let fingerprints: Vec<Fingerprint> = local.iter().map(|found| found.fingerprint).collect();
         self.check(session, trigger, &fingerprints).await
     }
@@ -695,10 +706,34 @@ impl Inventory {
             || held.refused.len() != refused
             || held.asked.len() != asked;
         held.followed = kept;
+        held.revoked |= found
+            .iter()
+            .any(|entry| matches!(entry.outcome, FollowOutcome::Revoked { .. }));
         if changed {
             held.rebuild(self.zone);
         }
         (found, changed)
+    }
+
+    /// Stops waiting for a request, as `Session::stop_waiting` does, and forgets how it stood, so it is no longer
+    /// listed as waiting. It never runs during a follow.
+    pub async fn stop_waiting(
+        &self,
+        session: &Session,
+        uuid: Option<&str>,
+        since: i64,
+    ) -> Result<Option<FollowOutcome>, StopError> {
+        let _following = self.following.lock().await;
+        let stopped = session.stop_waiting(uuid, since).await?;
+        if stopped.is_some()
+            && let Some(uuid) = uuid
+        {
+            let mut held = held(&self.held);
+            held.followed
+                .retain(|before| before.uuid.as_deref() != Some(uuid));
+            held.rebuild(self.zone);
+        }
+        Ok(stopped)
     }
 
     async fn run(

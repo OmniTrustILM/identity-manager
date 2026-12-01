@@ -35,6 +35,7 @@ pub struct InMemoryStorage {
     storages: Vec<Storage>,
     refuse_signing: bool,
     deleting_fails: AtomicBool,
+    opening_fails: AtomicBool,
     next: AtomicU64,
     keys: Mutex<HashMap<KeyId, (KeyType, Arc<KeyPair>)>>,
 }
@@ -45,6 +46,7 @@ impl InMemoryStorage {
             storages: storages.to_vec(),
             refuse_signing: false,
             deleting_fails: AtomicBool::new(false),
+            opening_fails: AtomicBool::new(false),
             next: AtomicU64::new(1),
             keys: Mutex::new(HashMap::new()),
         }
@@ -59,6 +61,11 @@ impl InMemoryStorage {
     /// While set, deleting a key fails with [`KeyError::Failed`] and the key stays.
     pub fn fail_deleting(&self, fail: bool) {
         self.deleting_fails.store(fail, Ordering::Relaxed);
+    }
+
+    /// While set, opening a key fails with [`KeyError::Failed`].
+    pub fn fail_opening(&self, fail: bool) {
+        self.opening_fails.store(fail, Ordering::Relaxed);
     }
 
     /// How many keys this storage holds.
@@ -126,6 +133,9 @@ impl KeyStorage for InMemoryStorage {
     }
 
     fn open(&self, id: &KeyId) -> Result<Option<Box<dyn StoredKey>>, KeyError> {
+        if self.opening_fails.load(Ordering::Relaxed) {
+            return Err(KeyError::Failed("the key cannot be opened".into()));
+        }
         let found = self.keys.lock().unwrap().get(id).cloned();
         Ok(found.map(|(key_type, pair)| self.stored(id.clone(), key_type, pair)))
     }
