@@ -8,6 +8,8 @@ const followTries = 30;
 export interface Progress {
     kind: 'busy' | 'working' | 'done' | 'failed';
     text: string;
+    /** A second, quieter line under `text`. */
+    detail?: string;
 }
 
 /** How a followed request stands, and whether that is the end of it. */
@@ -16,13 +18,19 @@ export interface Outcome {
     settled: boolean;
 }
 
+/** ILM's own words in a refusal, or `null` when ILM gave none. */
+export function ilmWords(error: unknown): string | null {
+    const failure = requestFailure(error);
+    return failure.kind === 'refused' && failure.messages.length > 0 ? failure.messages.join(' ') : null;
+}
+
 /** What a refused or failed request says: ILM's own words, else `fallback`. */
 export function refusal(error: unknown, fallback: string): string {
     const failure = requestFailure(error);
     if (failure.kind === 'message') {
         return failure.message || fallback;
     }
-    return failure.kind === 'refused' && failure.messages.length > 0 ? failure.messages.join(' ') : fallback;
+    return ilmWords(error) ?? fallback;
 }
 
 /**

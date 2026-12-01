@@ -55,6 +55,8 @@ impl fmt::Debug for RefreshToken {
 pub struct Tokens {
     pub access: AccessToken,
     pub expires_at: Instant,
+    /// How long the access token lives from when it was issued.
+    pub lifetime: Duration,
     pub refresh: Option<RefreshToken>,
 }
 
@@ -208,9 +210,15 @@ async fn request_tokens(
         .expires_in
         .map_or(DEFAULT_LIFETIME, Duration::from_secs)
         .min(MAX_LIFETIME);
+    log::debug!(
+        "{}: the token endpoint gave an access token for {} s",
+        metadata.issuer,
+        lifetime.as_secs()
+    );
     Ok(Tokens {
         access: AccessToken::new(parsed.access_token),
         expires_at: Instant::now() + lifetime,
+        lifetime,
         refresh: parsed.refresh_token.map(RefreshToken::new),
     })
 }
@@ -268,6 +276,7 @@ mod tests {
         let tokens = Tokens {
             access: AccessToken::new("access-secret"),
             expires_at: Instant::now(),
+            lifetime: Duration::ZERO,
             refresh: Some(RefreshToken::new("refresh-secret")),
         };
         let shown = format!("{:?} {:?}", Code::new("code-secret"), tokens);
@@ -309,6 +318,7 @@ mod tests {
 
         assert_eq!(tokens.access.as_str(), "a1");
         assert_eq!(tokens.refresh.unwrap().as_str(), "r1");
+        assert_eq!(tokens.lifetime, Duration::from_secs(120));
         assert!(tokens.expires_at >= before + Duration::from_secs(120));
         assert!(tokens.expires_at <= Instant::now() + Duration::from_secs(120));
         let body = body_of_the_only_request(&server).await;

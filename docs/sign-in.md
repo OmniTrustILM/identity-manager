@@ -179,7 +179,9 @@ whether ILM accepts it when the person signs in. This part is for the administra
 - A validity period that has started and not ended.
 
 Identity Manager lists only the certificates that meet these conditions. If there is one, it uses it. If there are
-several, the person chooses.
+several, the person chooses. Certificates that ILM reported as revoked at the last check while signed in are not
+offered. The list preselects the certificate ILM knows the person by, else the one they last signed in with, else the
+one that expires last.
 
 ### Certificate or token
 

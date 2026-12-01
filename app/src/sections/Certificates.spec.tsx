@@ -477,7 +477,7 @@ test('rows show what ILM knows with an icon and short text, and the header count
         'Alex Novak, Client authentication, Keychain, Expires in 212 days, In ILM',
         expect.stringMatching(/^Build server, Client authentication, Keychain, Expired .*, Not in ILM$/),
     ]);
-    expect(options()[0]?.querySelector('[title]')?.getAttribute('title')).toBe('Managed by ILM through Client certificates');
+    expect(options()[0]?.querySelector('.text-fine')?.getAttribute('title')).toBe('Managed by ILM through Client certificates');
     expect(options()[0]?.querySelector('.text-fine')?.textContent).toBe('Managed by ILM');
     expect(options()[2]?.querySelector('.text-tertiary')?.textContent).toBe('Not in ILM');
     expect(text()).toContain('3 on this Mac, 2 of them in ILM');
@@ -508,11 +508,20 @@ test('only a certificate the check looked up can be said to be missing from ILM'
 });
 
 test('the header says PC on Windows', async () => {
-    withInventory(inventory());
+    withInventory(inventory({ checked: ['FP:one'] }));
     await render('windows');
 
     expect(text()).toContain('3 on this PC, 0 of them in ILM');
     expect(button('On this PC')).toBeDefined();
+});
+
+test('a check that looked up none of these certificates shows no count', async () => {
+    withInventory(inventory({ checked: [], matches: { 'FP:one': managed } }));
+    await render();
+
+    expect(text()).toContain('3 on this Mac');
+    expect(text()).not.toContain('of them in ILM');
+    expect(text()).not.toContain('Not in ILM');
 });
 
 test('before the first check there is no ILM line and no count', async () => {
@@ -625,7 +634,7 @@ test('a Sync now that fails says why under the header and the next successful sy
 });
 
 test('a change event reads the status again', async () => {
-    let current = inventory();
+    let current = inventory({ checked: ['FP:one'] });
     withInventory(null, (command) => (command === 'ilm_status' ? current : undefined));
     mockIPC(
         (command, args) => {

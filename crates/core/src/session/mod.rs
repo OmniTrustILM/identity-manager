@@ -63,8 +63,15 @@ pub use request::{
 };
 pub use store::{Item, KeyringStore, MemoryStore, RefreshStore, StoreError};
 
-/// An access token that expires sooner than this is renewed before it is used.
+/// An access token that expires sooner than this is renewed before it is used, unless its lifetime is
+/// short enough for `renew_margin` to ask for less.
 const RENEW_MARGIN: Duration = Duration::from_secs(60);
+
+/// How long before its end an access token of this lifetime is renewed: the usual margin, or half the
+/// lifetime when the token does not live longer than twice that, so that a short-lived token is still used.
+fn renew_margin(lifetime: Duration) -> Duration {
+    RENEW_MARGIN.min(lifetime / 2)
+}
 
 const NO_PROVIDER: &str = "This ILM offers no identity provider that this application can use.";
 const NO_PROVIDER_OR_CERTIFICATE: &str = "This ILM offers no identity provider that this application can use, and this computer has no certificate that can sign in.";
@@ -88,6 +95,10 @@ pub struct Connection {
     pub method: Option<SignInMethod>,
     /// The certificate the person last signed in with at this address.
     pub certificate: Option<Fingerprint>,
+    /// The certificate ILM knows the person by, as the last check at this address found it.
+    pub ilm_sign_in: Option<Fingerprint>,
+    /// The certificates on this computer that ILM has revoked, as the last check at this address found them.
+    pub revoked: Vec<Fingerprint>,
 }
 
 pub trait ConnectionSettings: Send + Sync {
@@ -95,6 +106,13 @@ pub trait ConnectionSettings: Send + Sync {
     fn save_address(&self, address: &IlmUrl) -> Result<(), String>;
     /// Remembers the certificate the person signed in with at an ILM address.
     fn save_certificate(&self, ilm: &IlmUrl, fingerprint: &Fingerprint) -> Result<(), String>;
+    /// Remembers what ILM said at an address about the person's certificates, in place of what it said before.
+    fn save_ilm_view(
+        &self,
+        ilm: &IlmUrl,
+        sign_in: Option<&Fingerprint>,
+        revoked: &[Fingerprint],
+    ) -> Result<(), String>;
     /// Forgets the remembered certificate, whatever its address: any of them when `failed` is none, else only
     /// that one.
     fn forget_certificate(&self, failed: Option<&Fingerprint>) -> Result<(), String>;
@@ -125,6 +143,8 @@ pub struct CertificateChoice {
     pub not_after: i64,
     /// The certificate the person signed in with last.
     pub remembered: bool,
+    /// The certificate ILM knows the person by.
+    pub ilm_sign_in: bool,
 }
 
 /// How the person signs in while a sign-in is under way.
@@ -306,6 +326,8 @@ struct Grant {
 struct OAuthCredential {
     access: AccessToken,
     expires_at: Instant,
+    /// How long the access token lives from when it was issued.
+    lifetime: Duration,
     grant: Grant,
     /// Whether a refresh token belongs to this sign-in; without one it ends with the access token.
     refreshable: bool,
@@ -1247,6 +1269,7 @@ impl Session {
                     credential: Credential::OAuth(OAuthCredential {
                         access: tokens.access,
                         expires_at: tokens.expires_at,
+                        lifetime: tokens.lifetime,
                         grant,
                         refreshable,
                     }),
@@ -1445,7 +1468,7 @@ impl Session {
                     return Err(CallError::SignedOut);
                 };
                 let margin = if oauth.refreshable {
-                    RENEW_MARGIN
+                    renew_margin(oauth.lifetime)
                 } else {
                     Duration::ZERO
                 };
@@ -1489,6 +1512,7 @@ impl Session {
                 {
                     oauth.access = tokens.access;
                     oauth.expires_at = tokens.expires_at;
+                    oauth.lifetime = tokens.lifetime;
                 }
                 Ok(access)
             }

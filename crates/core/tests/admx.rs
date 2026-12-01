@@ -120,11 +120,13 @@ fn every_policy_of_the_table_reaches_the_layer() {
         request_profiles,
         sign_in_certificate_profile,
         sign_in_certificate,
+        ilm_view,
     } = to_layer(&raw, "test");
     assert!(
         sign_in_certificate.is_none(),
         "only the person's layer holds it"
     );
+    assert!(ilm_view.is_none(), "only the person's layer holds it");
     let set = [
         ("StartAtLogin", start_at_login.is_some()),
         ("AutomaticUpdates", automatic_updates.is_some()),

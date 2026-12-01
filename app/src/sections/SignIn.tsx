@@ -270,7 +270,10 @@ function Certificates({ problem, automatic, onBack }: Readonly<{ problem: string
                     return;
                 }
                 setChoices(found);
-                setSelected((found.find((choice) => choice.remembered) ?? found[0])?.fingerprint ?? null);
+                setSelected(
+                    (found.find((choice) => choice.ilmSignIn) ?? found.find((choice) => choice.remembered) ?? found[0])?.fingerprint ??
+                        null,
+                );
                 if (automatic && found.length === 1 && found[0]) {
                     signInWithCertificate(found[0].fingerprint).catch((error_) => setError(reason(error_)));
                 }

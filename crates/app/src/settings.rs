@@ -7,7 +7,7 @@ use im_core::ilm::IlmUrl;
 use im_core::keys::{KeyType, Offer, Storage};
 use im_core::session::{Connection, ConnectionSettings};
 use im_core::settings::{
-    self, Change, Layer, LogLevel, RememberedCertificate, SettingsView, store,
+    self, Change, IlmView, Layer, LogLevel, RememberedCertificate, SettingsView, store,
 };
 use log::LevelFilter;
 use tauri::{AppHandle, Manager, Runtime};
@@ -234,12 +234,18 @@ impl ConnectionSettings for Settings {
             .sign_in_certificate
             .filter(|remembered| Some(&remembered.ilm) == address.as_ref())
             .map(|remembered| remembered.fingerprint);
+        let (ilm_sign_in, revoked) = person
+            .ilm_view
+            .filter(|view| Some(&view.ilm) == address.as_ref())
+            .map_or((None, Vec::new()), |view| (view.sign_in, view.revoked));
         Connection {
             locked,
             address,
             provider: policy.sign_in_provider,
             method: policy.sign_in_method,
             certificate,
+            ilm_sign_in,
+            revoked,
         }
     }
 
@@ -254,6 +260,26 @@ impl ConnectionSettings for Settings {
             ilm: ilm.clone(),
             fingerprint: *fingerprint,
         });
+        self.save_person(&person)
+    }
+
+    fn save_ilm_view(
+        &self,
+        ilm: &IlmUrl,
+        sign_in: Option<&Fingerprint>,
+        revoked: &[Fingerprint],
+    ) -> Result<(), String> {
+        let _saving = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        let (_, mut person) = self.layers();
+        let view = IlmView {
+            ilm: ilm.clone(),
+            sign_in: sign_in.copied(),
+            revoked: revoked.to_vec(),
+        };
+        if person.ilm_view.as_ref() == Some(&view) {
+            return Ok(());
+        }
+        person.ilm_view = Some(view);
         self.save_person(&person)
     }
 
@@ -367,6 +393,33 @@ mod tests {
         settings.save_certificate(&other, &fingerprint).unwrap();
 
         assert_eq!(settings.connection().certificate, Some(fingerprint));
+    }
+
+    #[test]
+    fn what_ilm_said_for_another_address_is_not_used_and_a_new_address_replaces_it() {
+        let mine = IlmUrl::parse("mine.example.com").unwrap();
+        let other = IlmUrl::parse("other.example.com").unwrap();
+        let (sign_in, revoked) = (Fingerprint::of(b"sign-in"), Fingerprint::of(b"revoked"));
+        let (_folder, settings, _) = fixture(
+            Layer {
+                ilm_url: Some(other.clone()),
+                ..Layer::default()
+            },
+            true,
+        );
+        settings
+            .save_ilm_view(&mine, Some(&sign_in), &[revoked])
+            .unwrap();
+
+        let connection = settings.connection();
+        assert_eq!((connection.ilm_sign_in, connection.revoked), (None, vec![]));
+
+        settings.save_ilm_view(&other, None, &[revoked]).unwrap();
+
+        let connection = settings.connection();
+        assert_eq!(connection.ilm_sign_in, None);
+        assert_eq!(connection.revoked, [revoked]);
+        assert_eq!(settings.layers().1.ilm_view.unwrap().ilm, other);
     }
 
     #[test]

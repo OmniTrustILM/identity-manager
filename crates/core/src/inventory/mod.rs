@@ -101,6 +101,16 @@ pub struct Snapshot {
     pub replaced: HashSet<Fingerprint>,
 }
 
+/// The certificates on this computer that ILM has revoked.
+fn revoked(snapshot: &Snapshot) -> Vec<Fingerprint> {
+    snapshot
+        .matches
+        .iter()
+        .filter(|(_, certificate)| certificate.state == State::Revoked)
+        .map(|(fingerprint, _)| *fingerprint)
+        .collect()
+}
+
 /// How far the snapshot can be trusted.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 #[serde(
@@ -766,7 +776,16 @@ impl Inventory {
                     found.actions,
                     started.elapsed().as_millis()
                 );
-                self.keep(&who, epoch, found.snapshot, found.details);
+                let sign_in = found
+                    .snapshot
+                    .sign_in
+                    .as_ref()
+                    .map(|found| found.fingerprint);
+                let revoked = revoked(&found.snapshot);
+                let checked = found.snapshot.checked.clone();
+                if self.keep(&who, epoch, found.snapshot, found.details) {
+                    session.remember_ilm_view(&who.ilm, sign_in.as_ref(), &revoked, &checked);
+                }
             }
             Err(Failure::SignedOut) => log::debug!("ILM was not checked: the sign-in ended"),
             Err(Failure::Unreachable) => self.offline(epoch, UNREACHABLE, true),
@@ -778,18 +797,18 @@ impl Inventory {
         Some(Asked::new(&who, local))
     }
 
-    /// Keeps `snapshot` unless the sign-in it was asked for has ended meanwhile.
+    /// Keeps `snapshot` unless the sign-in it was asked for has ended meanwhile; says whether it did.
     fn keep(
         &self,
         who: &SignedInAs,
         epoch: u64,
         mut snapshot: Snapshot,
         details: HashMap<Fingerprint, IssuedState>,
-    ) {
+    ) -> bool {
         let mut held = held(&self.held);
         if held.epoch != epoch {
             log::debug!("the answer of ILM is dropped: the sign-in ended");
-            return;
+            return false;
         }
         snapshot
             .approvals
@@ -804,6 +823,7 @@ impl Inventory {
         held.snapshot = Some(snapshot);
         held.details = details;
         held.rebuild(self.zone);
+        true
     }
 
     fn offline(&self, epoch: u64, reason: &str, unreachable: bool) {

@@ -14,7 +14,7 @@ use super::{
 };
 use crate::attributes::FieldProblem;
 use crate::identity::certificate::epoch_millis;
-use crate::identity::{self, Fingerprint, IdentityStore, is_signing_refused};
+use crate::identity::{self, Candidate, Fingerprint, IdentityStore, is_signing_refused};
 use crate::ilm::IlmUrl;
 use crate::ilm::certificates::State as IlmState;
 use crate::ilm::profile::{
@@ -173,9 +173,52 @@ impl Session {
 
     /// How many certificates of this computer can sign in.
     pub(super) async fn certificate_candidates(&self) -> usize {
-        let found = self.in_identities(|store| store.candidates().len()).await;
+        let found = self.offered_candidates().await.len();
         log::info!("{found} certificate(s) on this computer can sign in");
         found
+    }
+
+    /// The certificates of this computer that can sign in, without those ILM has revoked.
+    async fn offered_candidates(&self) -> Vec<Candidate> {
+        let revoked = self.settings.connection().revoked;
+        let found = self.in_identities(|store| store.candidates()).await;
+        found
+            .into_iter()
+            .filter(|found| {
+                let offered = !revoked.contains(&found.fingerprint);
+                if !offered {
+                    log::debug!(
+                        "certificate {} is revoked in ILM; not offered for sign-in",
+                        found.fingerprint.short()
+                    );
+                }
+                offered
+            })
+            .collect()
+    }
+
+    /// Remembers what a completed check of ILM found about the person's certificates. A certificate the check did
+    /// not look up keeps what an earlier check said of it.
+    pub(crate) fn remember_ilm_view(
+        &self,
+        ilm: &IlmUrl,
+        sign_in: Option<&Fingerprint>,
+        revoked: &[Fingerprint],
+        checked: &[Fingerprint],
+    ) {
+        let mut revoked: Vec<Fingerprint> = self
+            .settings
+            .connection()
+            .revoked
+            .into_iter()
+            .filter(|print| !checked.contains(print))
+            .chain(revoked.iter().copied())
+            .collect();
+        revoked.sort();
+        revoked.dedup();
+        if let Err(error) = self.settings.save_ilm_view(ilm, sign_in, &revoked) {
+            log::warn!("what ILM said about the certificates could not be remembered: {error}");
+        }
     }
 
     /// The certificates of this computer that can sign in, the latest expiry first.
@@ -184,8 +227,8 @@ impl Session {
         if connection.method == Some(SignInMethod::Oauth) {
             return Vec::new();
         }
-        let found = self.in_identities(|store| store.candidates()).await;
-        found
+        self.offered_candidates()
+            .await
             .into_iter()
             .map(|found| CertificateChoice {
                 fingerprint: found.fingerprint.to_string(),
@@ -193,6 +236,7 @@ impl Session {
                 issuer: found.issuer,
                 not_after: epoch_millis(found.not_after),
                 remembered: connection.certificate == Some(found.fingerprint),
+                ilm_sign_in: connection.ilm_sign_in == Some(found.fingerprint),
             })
             .collect()
     }

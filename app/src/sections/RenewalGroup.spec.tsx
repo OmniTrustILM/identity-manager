@@ -240,13 +240,15 @@ test.each([
     expect(renewButton()?.disabled).toBe(false);
 });
 
-test('a refusal with ILM messages shows them', async () => {
+test('a refusal by ILM says the renewal failed, with ILM’s words on a second line', async () => {
     renewAnswer = () => Promise.reject({ kind: 'refused', messages: ['No.', 'Really no.'] });
     await render();
 
     await act(async () => renewButton()?.click());
 
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe('No. Really no.');
+    const lines = [...(container.querySelector('[role="alert"]')?.querySelectorAll('p') ?? [])];
+    expect(lines.map((line) => line.textContent)).toEqual([strings.renewalFailed, strings.ilmSaid('No. Really no.')]);
+    expect(lines[1]?.className).toContain('text-secondary');
 });
 
 test('a refusal with problems is said in general words', async () => {

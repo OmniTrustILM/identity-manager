@@ -700,6 +700,10 @@ impl<R: Runtime> Checks for Ilm<R> {
         }
     }
 
+    fn locked(&self) -> bool {
+        self.guard.is_locked()
+    }
+
     fn inventory_unreachable(&self) -> bool {
         matches!(
             self.inventory.status(),

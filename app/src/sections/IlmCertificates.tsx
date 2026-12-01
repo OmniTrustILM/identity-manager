@@ -107,18 +107,22 @@ function List({
                             className={`${columns} cursor-default rounded-control py-s2 hover:bg-row-hover aria-selected:bg-row-current motion-safe:transition-colors`}
                         >
                             <span className="flex min-w-0 flex-col">
-                                <span className="flex items-center gap-s1 text-body text-primary">
-                                    {certificate.name}
+                                <span className="flex min-w-0 items-center gap-s1 text-body text-primary">
+                                    <span className="truncate" title={certificate.name}>
+                                        {certificate.name}
+                                    </span>
                                     {here && (
                                         <span role="img" aria-label={strings.onThisComputer(system)} title={strings.onThisComputer(system)}>
                                             <Computer aria-hidden className="size-icon shrink-0 text-secondary" />
                                         </span>
                                     )}
                                 </span>
-                                <span className="text-caption text-secondary">{certificate.issuerName}</span>
+                                <span className="truncate text-caption text-secondary">{certificate.issuerName}</span>
                             </span>
-                            <span className="flex flex-col text-body text-secondary">
-                                {codeLabel(certificate.state)}
+                            <span className="flex min-w-0 flex-col text-body text-secondary">
+                                <span className="truncate" title={codeLabel(certificate.state)}>
+                                    {codeLabel(certificate.state)}
+                                </span>
                                 {certificate.archived && (
                                     <span className="flex items-center gap-s1 text-caption text-tertiary">
                                         <ArchivedIcon aria-hidden className="size-icon shrink-0" />
@@ -126,7 +130,12 @@ function List({
                                     </span>
                                 )}
                             </span>
-                            <span className={`text-body ${state.expired ? 'text-bad' : 'text-secondary'}`}>{state.text}</span>
+                            <span
+                                className={`min-w-0 truncate text-body ${state.expired ? 'text-bad' : 'text-secondary'}`}
+                                title={state.text}
+                            >
+                                {state.text}
+                            </span>
                         </div>
                     );
                 })}

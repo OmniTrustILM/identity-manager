@@ -438,6 +438,31 @@ async fn the_certificates_are_listed_with_the_remembered_one_marked() {
 }
 
 #[tokio::test]
+async fn a_certificate_ilm_has_revoked_is_not_offered_and_the_one_ilm_signs_in_is_marked() {
+    let ca = TestCa::new();
+    let (jane, john) = two_certificates(&ca);
+    let world = CertWorld::start(
+        &ca,
+        ClientCerts::Required,
+        &jane,
+        StandInStore::new(vec![jane.clone(), john.clone()]),
+    )
+    .await;
+    {
+        let mut connection = world.settings.connection.lock().unwrap();
+        connection.ilm_sign_in = Some(jane.fingerprint());
+        connection.revoked = vec![john.fingerprint()];
+    }
+
+    let listed = world.session.certificates().await;
+
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].subject, "Jane");
+    assert!(listed[0].ilm_sign_in);
+    assert_eq!(world.session.certificate_candidates().await, 1);
+}
+
+#[tokio::test]
 async fn a_certificate_signs_in_without_a_token_and_is_remembered() {
     let ca = TestCa::new();
     let jane = ca.issue(Issue::client("Jane"));

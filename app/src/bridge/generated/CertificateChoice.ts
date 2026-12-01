@@ -11,4 +11,8 @@ notAfter: number,
 /**
  * The certificate the person signed in with last.
  */
-remembered: boolean, };
+remembered: boolean, 
+/**
+ * The certificate ILM knows the person by.
+ */
+ilmSignIn: boolean, };

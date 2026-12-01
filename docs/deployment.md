@@ -58,6 +58,10 @@ msiexec /i Identity-Manager_0.1.0_x64_en-US.msi ILMURL=https://ilm.example.com S
 Run it from an elevated prompt. `/qn` shows no window and `/l*v` writes a log. A property you leave out writes
 nothing.
 
+A silent install does not start the application. `StartAtLogin` takes effect from its first run for each person: the
+application writes the person's Start at login entry when it runs, so it starts at sign-in only after the person has
+started it once, for example from the Start menu.
+
 | Property           | Policy key         | Type and values                              |
 |--------------------|--------------------|----------------------------------------------|
 | `ILMURL`           | `IlmUrl`           | Text: the address of your ILM, HTTPS         |
@@ -73,7 +77,9 @@ Policy or the registry.
 - **An upgrade keeps them.** Run the newer MSI without properties and the values you gave before stay. The MSI keeps
   its own record of them under `...\IdentityManager\Installer`. Give a property again to change its value.
 - **An uninstall removes them.** `msiexec /x Identity-Manager_0.1.0_x64_en-US.msi /qn` removes the values the MSI wrote
-  and its record. A value someone else wrote in the key stays.
+  and its record. A value someone else wrote in the key stays. The Start at login entry stays too, for each person who
+  had it on: the value `Identity Manager` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. It points to the
+  removed program and does nothing. Remove it per person if you want it gone; [install.md](install.md) shows how.
 - **Set each key one way only.** Use the MSI property or Group Policy for a key, not both. A property overwrites a
   Group Policy value under the same key and records its own. A later upgrade without properties then puts the MSI
   value back, and an uninstall deletes the value, until Group Policy writes its own again at its next refresh.
