@@ -100,10 +100,9 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
         match (name.as_str(), value) {
             (START_AT_LOGIN, PolicyValue::Bool(on)) => layer.start_at_login = Some(*on),
             (AUTOMATIC_UPDATES, PolicyValue::Bool(on)) => layer.automatic_updates = Some(*on),
-            (LOG_LEVEL, PolicyValue::Text(text)) => match parse_level(text) {
-                Some(level) => layer.log_level = Some(level),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (LOG_LEVEL, PolicyValue::Text(text)) => {
+                layer.log_level = valid(parse_level(text), name, source)
+            }
             (ILM_URL, PolicyValue::Text(text)) => match IlmUrl::parse(text) {
                 Ok(url) => layer.ilm_url = Some(url),
                 Err(error) => {
@@ -111,28 +110,24 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 }
             },
             (REQUIRE_UNLOCK, PolicyValue::Bool(on)) => layer.require_unlock = Some(*on),
-            (LOCK_AFTER_IDLE, PolicyValue::Int(minutes)) => match IdleMinutes::new(*minutes) {
-                Some(minutes) => layer.lock_after_idle = Some(minutes),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (CHECK_INTERVAL, PolicyValue::Int(minutes)) => match CheckMinutes::new(*minutes) {
-                Some(minutes) => layer.check_every = Some(minutes),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (EXPIRY_WARNING_DAYS, PolicyValue::Int(days)) => match WarnDays::new(*days) {
-                Some(days) => layer.warn_days = Some(days),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (LOCK_AFTER_IDLE, PolicyValue::Int(minutes)) => {
+                layer.lock_after_idle = valid(IdleMinutes::new(*minutes), name, source)
+            }
+            (CHECK_INTERVAL, PolicyValue::Int(minutes)) => {
+                layer.check_every = valid(CheckMinutes::new(*minutes), name, source)
+            }
+            (EXPIRY_WARNING_DAYS, PolicyValue::Int(days)) => {
+                layer.warn_days = valid(WarnDays::new(*days), name, source)
+            }
             (SIGN_IN_PROVIDER, PolicyValue::Text(text)) if !text.trim().is_empty() => {
                 layer.sign_in_provider = Some(text.trim().to_string());
             }
             (SIGN_IN_PROVIDER, PolicyValue::Text(_)) => {
                 log::warn!("policy {name} in {source} has an invalid value; ignored");
             }
-            (SIGN_IN_METHOD, PolicyValue::Text(text)) => match SignInMethod::parse(text) {
-                Some(method) => layer.sign_in_method = Some(method),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (SIGN_IN_METHOD, PolicyValue::Text(text)) => {
+                layer.sign_in_method = valid(SignInMethod::parse(text), name, source)
+            }
             (KEY_STORAGES, PolicyValue::Text(text)) => {
                 let storages = parse_storages(text, name, source);
                 if storages.is_empty() {
@@ -140,18 +135,15 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
                 }
                 layer.key_storages = Some(storages);
             }
-            (DEFAULT_KEY_STORAGE, PolicyValue::Text(text)) => match parse_storage(text) {
-                Some(storage) => layer.default_key_storage = Some(storage),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (DEFAULT_KEY_TYPE, PolicyValue::Text(text)) => match parse_default_key_type(text) {
-                Some(key_type) => layer.default_key_type = Some(key_type),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
-            (AUTOMATIC_RENEWAL, PolicyValue::Text(text)) => match AutomaticRenewal::parse(text) {
-                Some(renewal) => layer.automatic_renewal = Some(renewal),
-                None => log::warn!("policy {name} in {source} has an invalid value; ignored"),
-            },
+            (DEFAULT_KEY_STORAGE, PolicyValue::Text(text)) => {
+                layer.default_key_storage = valid(parse_storage(text), name, source)
+            }
+            (DEFAULT_KEY_TYPE, PolicyValue::Text(text)) => {
+                layer.default_key_type = valid(parse_default_key_type(text), name, source)
+            }
+            (AUTOMATIC_RENEWAL, PolicyValue::Text(text)) => {
+                layer.automatic_renewal = valid(AutomaticRenewal::parse(text), name, source)
+            }
             (COMPLETE_PREPARED, PolicyValue::Bool(on)) => layer.complete_prepared = Some(*on),
             (REQUEST_PROFILES, PolicyValue::Text(text)) => {
                 layer.request_profiles = Some(
@@ -192,6 +184,14 @@ pub fn to_layer(raw: &RawMap, source: &str) -> Layer {
         }
     }
     layer
+}
+
+/// `parsed`, else none with a warning that the value of policy `name` is invalid.
+fn valid<T>(parsed: Option<T>, name: &str, source: &str) -> Option<T> {
+    if parsed.is_none() {
+        log::warn!("policy {name} in {source} has an invalid value; ignored");
+    }
+    parsed
 }
 
 /// The storages a comma-separated list names; unknown names are skipped with a warning.
