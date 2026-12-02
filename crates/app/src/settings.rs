@@ -304,7 +304,12 @@ impl ConnectionSettings for Settings {
 pub async fn settings<R: Runtime>(app: AppHandle<R>) -> SettingsView {
     let settings = app.state::<Arc<Settings>>().inner().clone();
     let guard = app.state::<Arc<Guard>>().inner().clone();
-    guard.adopt(|| settings.view()).await
+    let was_locked = guard.is_locked();
+    let view = guard.adopt(|| settings.view()).await;
+    if was_locked && !guard.is_locked() {
+        crate::session::check_after_unlock(&app);
+    }
+    view
 }
 
 #[tauri::command]

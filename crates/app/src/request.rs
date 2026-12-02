@@ -81,8 +81,8 @@ impl<'de> Deserialize<'de> for KeyTypeId {
 pub struct StorageOffer {
     pub storage: StorageId,
     pub key_types: Vec<KeyTypeId>,
-    /// The key type to start with: the organization's choice when the storage offers it, else EC P-256 when it
-    /// offers that, else the first.
+    /// The key type to start with: the organization's choice when the storage offers it, else RSA 2048 when it
+    /// offers that, else EC P-256 when it offers that, else the first.
     pub default_key_type: Option<KeyTypeId>,
 }
 
@@ -802,7 +802,7 @@ mod tests {
             vec![
                 offer(
                     Storage::Software,
-                    &[KeyType::EcP256, KeyType::Rsa { bits: 3072 }],
+                    &[KeyType::EcP256, KeyType::Rsa { bits: 2048 }],
                 ),
                 offer(Storage::Tpm, &[KeyType::EcP256]),
             ],
@@ -813,7 +813,7 @@ mod tests {
             serde_json::to_value(&view).unwrap(),
             json!({
                 "storages": [
-                    { "storage": "software", "keyTypes": ["ecP256", "rsa3072"], "defaultKeyType": "ecP256" },
+                    { "storage": "software", "keyTypes": ["ecP256", "rsa2048"], "defaultKeyType": "rsa2048" },
                     { "storage": "tpm", "keyTypes": ["ecP256"], "defaultKeyType": "ecP256" }
                 ],
                 "defaultStorage": "tpm"

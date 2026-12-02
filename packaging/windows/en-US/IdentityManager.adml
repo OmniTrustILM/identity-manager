@@ -42,7 +42,7 @@
       <string id="DefaultKeyStorage_software">Software</string>
       <string id="DefaultKeyStorage_tpm">TPM</string>
       <string id="DefaultKeyType">Default key type</string>
-      <string id="DefaultKeyType_Explain">The key type preselected for a new key, and the type of every key that enrolment creates. When the key storage does not offer it, EC P-256 is used, else the first type the storage offers.</string>
+      <string id="DefaultKeyType_Explain">The key type preselected for a new key, and the type of every key that enrolment creates. When it is not set or the key storage does not offer it, RSA 2048 is used, else EC P-256, else the first type the storage offers.</string>
       <string id="DefaultKeyType_ecP256">EC P-256</string>
       <string id="DefaultKeyType_ecP384">EC P-384</string>
       <string id="DefaultKeyType_ecP521">EC P-521</string>

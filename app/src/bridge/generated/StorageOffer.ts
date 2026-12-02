@@ -7,7 +7,7 @@ import type { StorageId } from "./StorageId";
  */
 export type StorageOffer = { storage: StorageId, keyTypes: Array<KeyTypeId>, 
 /**
- * The key type to start with: the organization's choice when the storage offers it, else EC P-256 when it
- * offers that, else the first.
+ * The key type to start with: the organization's choice when the storage offers it, else RSA 2048 when it
+ * offers that, else EC P-256 when it offers that, else the first.
  */
 defaultKeyType: KeyTypeId | null, };

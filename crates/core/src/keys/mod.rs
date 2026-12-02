@@ -78,8 +78,8 @@ pub struct Offer {
     pub types: Vec<KeyType>,
 }
 
-/// The key type to start with in a storage: `wanted` when it is offered, else EC P-256 when it is offered, else
-/// the first type; none when the storage offers no type.
+/// The key type to start with in a storage: `wanted` when it is offered, else RSA 2048 when it is offered, else
+/// EC P-256 when it is offered, else the first type; none when the storage offers no type.
 pub fn preferred(offer: &Offer, wanted: Option<KeyType>) -> Option<KeyType> {
     if let Some(wanted) = wanted {
         if offer.types.contains(&wanted) {
@@ -93,11 +93,10 @@ pub fn preferred(offer: &Offer, wanted: Option<KeyType>) -> Option<KeyType> {
             );
         }
     }
-    if offer.types.contains(&KeyType::EcP256) {
-        Some(KeyType::EcP256)
-    } else {
-        offer.types.first().copied()
-    }
+    [KeyType::Rsa { bits: 2048 }, KeyType::EcP256]
+        .into_iter()
+        .find(|usual| offer.types.contains(usual))
+        .or_else(|| offer.types.first().copied())
 }
 
 #[derive(Debug, PartialEq, Eq)]

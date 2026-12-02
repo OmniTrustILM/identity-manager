@@ -517,11 +517,16 @@ impl<R: Runtime> Ilm<R> {
             .is_some_and(|now| now.ilm == who.ilm && now.username == who.username)
     }
 
-    /// Takes the saved answer of the person who signed in, then checks ILM.
+    /// Takes the saved answer of the person who signed in, then checks ILM. While the application is locked, the
+    /// unlock checks ILM instead.
     pub async fn start(&self) {
         self.configure();
         self.inventory.adopt(&self.session);
         self.changed();
+        if self.locked() {
+            log::info!("the check at start waits for the unlock");
+            return;
+        }
         if let Err(error) = self.check_inventory(Trigger::Start).await {
             log::warn!("ILM is not checked: {error}");
         }
