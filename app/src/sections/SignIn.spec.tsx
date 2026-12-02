@@ -288,6 +288,7 @@ const alex: CertificateChoice = {
     issuer: 'Example CA',
     notAfter: Date.UTC(2027, 2, 14, 12),
     remembered: false,
+    ilmSignIn: false,
 };
 const build: CertificateChoice = {
     fingerprint: 'AA:BB:CC:DD',
@@ -295,6 +296,7 @@ const build: CertificateChoice = {
     issuer: 'Example CA',
     notAfter: Date.UTC(2028, 0, 21, 12),
     remembered: false,
+    ilmSignIn: false,
 };
 const waitingCertificate: Waiting = { state: 'signingIn', method: 'certificate', provider: strings.certificateEntry };
 
@@ -343,6 +345,18 @@ test('several certificates are a labelled radio list with the first one selected
     expect(strings.certificateExpires(alex.notAfter)).toMatch(/^Expires .*2027/);
     expect(checked()).toBe(0);
     expect(commands()).toEqual(['connect', 'certificates']);
+});
+
+test('the certificate ILM signs the person in with is selected over the remembered one', async () => {
+    await reachCertificates(
+        [certificate],
+        [
+            { ...alex, remembered: true },
+            { ...build, ilmSignIn: true },
+        ],
+    );
+
+    expect(checked()).toBe(1);
 });
 
 test('the remembered certificate is selected and the one chosen is signed in with', async () => {

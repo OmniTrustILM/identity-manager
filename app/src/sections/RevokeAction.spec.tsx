@@ -91,7 +91,9 @@ test('the button opens the question with the name, the message and the reasons i
     await open();
 
     expect(dialog().querySelector('h2')?.textContent).toBe('Revoke Personal mTLS?');
-    expect(dialog().textContent).toContain('It stops working everywhere within minutes. This cannot be undone.');
+    expect(dialog().textContent).toContain(
+        'Services that check revocation stop accepting it once the certificate authority publishes the revocation. This cannot be undone.',
+    );
     expect([...select().options].map((each) => each.textContent)).toEqual([
         'No longer needed',
         'Replaced',

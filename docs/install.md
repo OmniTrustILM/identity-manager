@@ -24,12 +24,15 @@ The other files of a release are for checking a download and for updates; see "C
 
 ## Install on Windows
 
-1. Open the `.msi` file.
-2. Windows may show a blue "Windows protected your PC" window. The installer is not code-signed yet, so Windows does
+1. Microsoft Edge may hold the download and say that the file "isn't commonly downloaded". Open the download's
+   "…" menu, choose "Keep", then "Show more" and "Keep anyway". If you are not sure of the source, delete the file
+   instead.
+2. Open the `.msi` file.
+3. Windows may show a blue "Windows protected your PC" window. The installer is not code-signed yet, so Windows does
    not know the publisher. If you downloaded the file from the releases page above, choose "More info", then "Run
    anyway". If you are not sure of the source, check the download first.
-3. Allow the change when Windows asks for administrator rights and follow the steps.
-4. Start Identity Manager from the Start menu. Its icon appears in the notification area of the taskbar.
+4. Allow the change when Windows asks for administrator rights and follow the steps.
+5. Start Identity Manager from the Start menu. Its icon appears in the notification area of the taskbar.
 
 ## Install on a Mac
 
@@ -101,7 +104,15 @@ gh attestation verify Identity-Manager_<version>_x64_en-US.msi --repo OmniTrustI
 ```
 
 Use the `.dmg` file name for the disk image. The command checks the build provenance attestation that the release
-workflow made.
+workflow made. It needs a signed-in GitHub CLI (`gh auth login`). Without that, download the attestation on a computer
+where the GitHub CLI is signed in and check with the file it writes:
+
+```bash
+gh attestation download Identity-Manager_<version>_x64_en-US.msi --repo OmniTrustILM/identity-manager
+gh attestation verify Identity-Manager_<version>_x64_en-US.msi --repo OmniTrustILM/identity-manager --bundle <file>.jsonl
+```
+
+`gh attestation download` names the `.jsonl` file it writes.
 
 `Identity-Manager_<version>_sbom.cdx.json` is the list of the components in the release, in CycloneDX format, for
 those who need it.
@@ -110,6 +121,13 @@ those who need it.
 
 - Windows: open Settings, Apps, Installed apps, choose Identity Manager and Uninstall.
 - macOS: quit Identity Manager from its menu, then drag it from Applications to the Bin.
+
+On Windows, the Start at login entry of each person who had it on stays after the uninstall. It does nothing once
+the app is gone. To remove it, switch off Identity Manager in Settings, Apps, Startup, or run:
+
+```bash
+reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "Identity Manager" /f
+```
 
 Your own settings stay in `settings.json`; the folder is named in [policy.md](policy.md). Delete it if you want
 them gone too.

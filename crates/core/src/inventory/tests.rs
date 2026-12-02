@@ -7,8 +7,8 @@ use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
 use super::*;
 use crate::ilm::certificates::search_text;
-use crate::session::SessionView;
 use crate::session::tests::{LOG, World, capture_logs};
+use crate::session::{ConnectionSettings, SessionView};
 
 mod approvals;
 mod prepared;
@@ -487,6 +487,103 @@ async fn forgetting_also_deletes_a_half_written_cache() {
     setup.inventory.forget();
 
     assert!(!leftover.exists());
+}
+
+#[tokio::test]
+async fn a_completed_check_remembers_the_sign_in_certificate_and_the_revoked_ones() {
+    let setup = Setup::new().await;
+    let live = certificate("u-1", &print(1), true);
+    let mut revoked = certificate("u-2", &print(2), true);
+    revoked["state"] = json!("revoked");
+    setup.ilm_answers(vec![live, revoked], vec![]).await;
+
+    setup.check(&[print(1), print(2)]).await;
+
+    let connection = setup.world.settings.connection();
+    assert_eq!(connection.ilm_sign_in, Some(print(99)));
+    assert_eq!(connection.revoked, [print(2)]);
+}
+
+#[tokio::test]
+async fn forgetting_the_snapshot_keeps_what_ilm_said_about_the_certificates() {
+    let setup = Setup::new().await;
+    let mut revoked = certificate("u-2", &print(2), true);
+    revoked["state"] = json!("revoked");
+    setup.ilm_answers(vec![revoked], vec![]).await;
+    setup.check(&[print(2)]).await;
+
+    setup.inventory.forget();
+
+    let connection = setup.world.settings.connection();
+    assert_eq!(connection.ilm_sign_in, Some(print(99)));
+    assert_eq!(connection.revoked, [print(2)]);
+}
+
+#[tokio::test]
+async fn a_check_that_lists_no_certificates_keeps_the_revoked_ones_an_earlier_check_found() {
+    let setup = Setup::new().await;
+    let ilm = setup.world.session.signed_in_as().unwrap().ilm;
+    setup
+        .world
+        .settings
+        .save_ilm_view(&ilm, None, &[print(2)])
+        .unwrap();
+    setup.profile(&["keys"]).await;
+
+    setup.check(&[print(2)]).await;
+
+    assert_eq!(setup.world.settings.connection().revoked, [print(2)]);
+}
+
+#[tokio::test]
+async fn a_certificate_looked_up_again_replaces_what_an_earlier_check_said_of_it() {
+    let setup = Setup::new().await;
+    let ilm = setup.world.session.signed_in_as().unwrap().ilm;
+    setup
+        .world
+        .settings
+        .save_ilm_view(&ilm, None, &[print(1), print(2)])
+        .unwrap();
+    let mut revoked = certificate("u-3", &print(3), true);
+    revoked["state"] = json!("revoked");
+    setup
+        .ilm_answers(vec![certificate("u-1", &print(1), true), revoked], vec![])
+        .await;
+
+    setup.check(&[print(1), print(3)]).await;
+
+    let mut expected = vec![print(2), print(3)];
+    expected.sort();
+    assert_eq!(setup.world.settings.connection().revoked, expected);
+}
+
+#[tokio::test]
+async fn an_answer_dropped_because_the_sign_in_ended_is_not_remembered() {
+    let setup = Setup::new().await;
+    let who = setup.world.session.signed_in_as().unwrap();
+    let epoch = held(&setup.inventory.held).epoch;
+    setup.inventory.forget();
+
+    let kept = setup.inventory.keep(
+        &who,
+        epoch,
+        Snapshot {
+            checked_at: 0,
+            listed: true,
+            checked: vec![],
+            matches: HashMap::new(),
+            sign_in: None,
+            first_page: None,
+            allowed: HashMap::new(),
+            prepared: vec![],
+            approvals: vec![],
+            replaced: HashSet::new(),
+        },
+        HashMap::new(),
+    );
+
+    assert!(!kept);
+    assert_eq!(setup.world.settings.connection().ilm_sign_in, None);
 }
 
 #[tokio::test]

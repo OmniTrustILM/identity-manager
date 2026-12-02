@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
 import { keyboardReady } from '../../playwright/focus';
-import { ilmCertificate, inventory, summary } from '../../playwright/ilm';
+import { ilmCertificate, inDays, inventory, summary } from '../../playwright/ilm';
 import { CertificatesStory, UnreachableStory } from '../../playwright/stories';
 import type { InventoryView, LocalCertificateView, Platform, RenewalView } from '../bridge';
 
@@ -16,7 +16,7 @@ const certificate = (name: string, over: Partial<LocalCertificateView> = {}): Lo
     issuerName: 'Demo Issuing CA',
     serial: '5E:2B:9A:01:7C:44:D3:18',
     notBefore: Date.now() - 100 * day,
-    notAfter: Date.now() + 212 * day,
+    notAfter: inDays(212),
     uses: [{ kind: 'clientAuth' }],
     alternativeNames: ['client1@demo.example'],
     key: { kind: 'rsa', value: { bits: 2048 } },
@@ -97,6 +97,21 @@ test('the keyboard alone reaches the list, moves the selection and the detail fo
     await expect(page.getByRole('option', { name: /^CLIENT1/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('option').first()).not.toBeFocused();
+});
+
+test('at 1024 × 720 a long name is cut short in its row and the section does not scroll sideways', async ({ mount, page }) => {
+    const long = 'very-long-client-certificate-name.windows-11-arm.example.com';
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await open(page, mount, 'windows', 'light', 756, [certificate(long), ...list]);
+
+    const name = page.getByRole('option').first().getByTitle(long);
+    await expect(name).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(page.getByRole('heading', { level: 2, name: long })).toBeVisible();
+    const overflow = await page.evaluate(() => {
+        const main = document.querySelector('main') as HTMLElement;
+        return main.scrollWidth - main.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test('the list is a listbox whose options are named by certificate, use and status', async ({ mount, page }) => {

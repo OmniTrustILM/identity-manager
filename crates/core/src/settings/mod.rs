@@ -207,6 +207,15 @@ pub struct RememberedCertificate {
     pub fingerprint: Fingerprint,
 }
 
+/// What ILM said about the person's certificates at an ILM address: the one it knows the person by and the
+/// local ones it has revoked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IlmView {
+    pub ilm: IlmUrl,
+    pub sign_in: Option<Fingerprint>,
+    pub revoked: Vec<Fingerprint>,
+}
+
 /// The settings one source sets; a missing value leaves the setting to the next layer.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Layer {
@@ -237,6 +246,8 @@ pub struct Layer {
     pub sign_in_certificate_profile: Option<String>,
     /// The certificate last used to sign in; only the person's layer holds it.
     pub sign_in_certificate: Option<RememberedCertificate>,
+    /// What ILM last said about the person's certificates; only the person's layer holds it.
+    pub ilm_view: Option<IlmView>,
 }
 
 /// Where an effective value comes from.

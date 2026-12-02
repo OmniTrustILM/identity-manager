@@ -2,6 +2,14 @@ import type { AttentionItemView, IlmCertificateView, IlmPageView, InventoryView,
 
 const day = 24 * 60 * 60 * 1000;
 
+/** Noon, `days` calendar days from today, so that "Expires in …" does not depend on the time or the season of the run. */
+export function inDays(days: number): number {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    date.setHours(12, 0, 0, 0);
+    return date.getTime();
+}
+
 /** A certificate in ILM, issued and valid, with the dates relative to now. */
 export const ilmCertificate = (name: string, over: Partial<IlmCertificateView> = {}): IlmCertificateView => ({
     uuid: `uuid-${name}`,
@@ -10,7 +18,7 @@ export const ilmCertificate = (name: string, over: Partial<IlmCertificateView> =
     issuerName: 'Demo Client Sub CA',
     serial: '5E:2B:9A:01',
     notBefore: Date.now() - 100 * day,
-    notAfter: Date.now() + 212 * day,
+    notAfter: inDays(212),
     fingerprint: `IL:${name}`,
     key: 'RSA 2048',
     state: 'issued',
@@ -60,7 +68,7 @@ export const localCertificate = (name: string, over: Partial<LocalCertificateVie
     issuerName: 'Demo Issuing CA',
     serial: '7A:10:C5:3B',
     notBefore: Date.now() - 100 * day,
-    notAfter: Date.now() + 212 * day,
+    notAfter: inDays(212),
     uses: [{ kind: 'clientAuth' }],
     alternativeNames: [],
     key: { kind: 'ec', value: { curve: 'P-256' } },

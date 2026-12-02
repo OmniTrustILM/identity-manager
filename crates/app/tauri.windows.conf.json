@@ -3,6 +3,7 @@
         "windows": [
             {
                 "label": "main",
+                "create": false,
                 "title": "Identity Manager",
                 "width": 1080,
                 "height": 720,
@@ -17,6 +18,7 @@
             },
             {
                 "label": "summary",
+                "create": false,
                 "title": "Identity Manager",
                 "visible": false,
                 "decorations": false,
@@ -33,10 +35,12 @@
         "windows": {
             "wix": {
                 "fragmentPaths": [
-                    "../../packaging/windows/policy.wxs"
+                    "../../packaging/windows/policy.wxs",
+                    "../../packaging/windows/close.wxs"
                 ],
                 "componentGroupRefs": [
-                    "PolicyProperties"
+                    "PolicyProperties",
+                    "CloseApplication"
                 ]
             }
         }

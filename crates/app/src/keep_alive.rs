@@ -22,6 +22,8 @@ pub trait Checks: Send + Sync {
     fn inventory(&self, trigger: Trigger) -> impl Future<Output = ()> + Send;
     /// Whether the last check of the inventory could not reach ILM.
     fn inventory_unreachable(&self) -> bool;
+    /// Whether the application is locked; nothing is checked meanwhile.
+    fn locked(&self) -> bool;
 }
 
 /// Whether ILM could not be reached the last time.
@@ -62,6 +64,10 @@ pub async fn run<C: Checks>(checks: Arc<C>) {
     ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         ticker.tick().await;
+        if checks.locked() {
+            log::debug!("the check is skipped: the application is locked");
+            continue;
+        }
         let view = checks.view();
         let signed_in = matches!(view, SessionView::SignedIn { .. });
         if unreachable(&view)
@@ -86,6 +92,7 @@ mod tests {
         retries: AtomicUsize,
         minutes: AtomicUsize,
         inventory_down: AtomicBool,
+        locked: AtomicBool,
         /// What was asked, in order.
         calls: Mutex<Vec<String>>,
     }
@@ -98,6 +105,7 @@ mod tests {
                 retries: AtomicUsize::new(0),
                 minutes: AtomicUsize::new(15),
                 inventory_down: AtomicBool::new(false),
+                locked: AtomicBool::new(false),
                 calls: Mutex::default(),
             })
         }
@@ -144,6 +152,10 @@ mod tests {
 
         fn inventory_unreachable(&self) -> bool {
             self.inventory_down.load(Ordering::SeqCst)
+        }
+
+        fn locked(&self) -> bool {
+            self.locked.load(Ordering::SeqCst)
         }
     }
 
@@ -197,6 +209,25 @@ mod tests {
             pass(Duration::from_secs(60)).await;
         }
         assert_eq!(scripted.counts(), (2, 0));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn nothing_is_checked_while_the_application_is_locked_and_the_first_tick_after_it_checks()
+    {
+        let scripted = Scripted::new(signed_in(false));
+        scripted.locked.store(true, Ordering::SeqCst);
+        tokio::spawn(run(scripted.clone()));
+        pass(Duration::ZERO).await;
+
+        for _ in 0..20 {
+            pass(Duration::from_secs(60)).await;
+        }
+        assert_eq!(scripted.counts(), (0, 0));
+        assert!(scripted.calls.lock().unwrap().is_empty());
+
+        scripted.locked.store(false, Ordering::SeqCst);
+        pass(Duration::from_secs(60)).await;
+        assert_eq!(scripted.counts(), (1, 0));
     }
 
     #[tokio::test(start_paused = true)]

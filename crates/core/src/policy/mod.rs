@@ -252,6 +252,7 @@ pub fn merge(machine: Layer, user: Layer) -> Layer {
             .sign_in_certificate_profile
             .or(user.sign_in_certificate_profile),
         sign_in_certificate: None,
+        ilm_view: None,
     }
 }
 

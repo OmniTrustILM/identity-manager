@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Closes a running Identity Manager before an uninstall or an upgrade replaces its files. The app only hides its
+  windows on the close message, so the process is ended once the wait after that message is over.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+  <Fragment>
+    <util:CloseApplication Id="CloseIdentityManager" Target="identity-manager.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no">REMOVE="ALL" OR WIX_UPGRADE_DETECTED</util:CloseApplication>
+    <ComponentGroup Id="CloseApplication" />
+  </Fragment>
+</Wix>

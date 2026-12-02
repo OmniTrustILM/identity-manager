@@ -274,7 +274,13 @@ test('a software storage elsewhere gets a neutral text, and a storage without EC
 
 test('the other key types are named readably', async () => {
     offers = {
-        storages: [{ storage: 'keychain', keyTypes: ['ecP521', 'rsa3072', 'rsa4096', 'mlDsa44', 'mlDsa87'], defaultKeyType: 'ecP521' }],
+        storages: [
+            {
+                storage: 'keychain',
+                keyTypes: ['ecP521', 'rsa3072', 'rsa4096', 'rsa6144', 'rsa8192', 'mlDsa44', 'mlDsa87'],
+                defaultKeyType: 'ecP521',
+            },
+        ],
         defaultStorage: 'keychain',
     };
     await toKey();
@@ -283,6 +289,8 @@ test('the other key types are named readably', async () => {
         'EC P-521',
         'RSA 3072',
         'RSA 4096',
+        'RSA 6144',
+        'RSA 8192',
         'ML-DSA-44',
         'ML-DSA-87',
     ]);

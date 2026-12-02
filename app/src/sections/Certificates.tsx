@@ -380,15 +380,22 @@ function List({
                             className={`${columns} cursor-default rounded-control py-s2 hover:bg-row-hover aria-selected:bg-row-current motion-safe:transition-colors`}
                         >
                             <span className="flex min-w-0 flex-col">
-                                <span className="flex items-center gap-s1 text-body text-primary">
-                                    {certificate.name}
+                                <span className="flex min-w-0 items-center gap-s1 text-body text-primary">
+                                    <span className="truncate" title={certificate.name}>
+                                        {certificate.name}
+                                    </span>
                                     {signIn && <SignInMark />}
                                 </span>
-                                <span className="text-caption text-secondary">{uses(certificate)}</span>
+                                <span className="truncate text-caption text-secondary">{uses(certificate)}</span>
                             </span>
-                            <span className="text-body text-secondary">{location}</span>
-                            <div className="flex flex-col">
-                                <span className={`text-body ${statusTone(state.expired, expiring.has(certificate.fingerprint))}`}>
+                            <span className="min-w-0 truncate text-body text-secondary" title={location}>
+                                {location}
+                            </span>
+                            <div className="flex min-w-0 flex-col">
+                                <span
+                                    className={`truncate text-body ${statusTone(state.expired, expiring.has(certificate.fingerprint))}`}
+                                    title={state.text}
+                                >
                                     {state.text}
                                 </span>
                                 {known && <IlmLine match={match} />}
@@ -541,10 +548,11 @@ export function Certificates() {
     const selected = Math.max(found, 0);
     const now = Date.now();
     const listed = inventory?.listed === true;
-    const known = listed && inventory.checkedAt !== null;
     const showing = listed ? view : 'local';
     const local = useMemo(() => new Set(items.map((certificate) => certificate.fingerprint)), [items]);
-    const inIlm = items.filter((certificate) => inventory?.matches[certificate.fingerprint]).length;
+    const looked = items.filter((certificate) => lookedUp(inventory, certificate.fingerprint));
+    const known = looked.length > 0;
+    const inIlm = looked.filter((certificate) => inventory?.matches[certificate.fingerprint]).length;
 
     let subline: string | null = null;
     if (showing === 'ilm') {

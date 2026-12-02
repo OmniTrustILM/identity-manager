@@ -77,11 +77,11 @@ impl KeyStorage for Cng {
         }
         let started = Instant::now();
         let provider = open_provider(storage).map_err(|error| failure("create", &error))?;
-        let (key, name) = create_key(&provider, key_type)?;
+        let (key, name) = create_key(&provider, storage, key_type)?;
         let (read_type, public_key) = match read_public_key(&key) {
             Ok(public) => public,
             Err(error) => {
-                discard(key);
+                discard(key, storage);
                 return Err(error);
             }
         };
@@ -114,7 +114,8 @@ impl KeyStorage for Cng {
 
     fn delete(&self, id: &KeyId) -> Result<(), KeyError> {
         if let Some((_provider, key)) = open_existing(id)? {
-            key.delete().map_err(|error| failure("delete", &error))?;
+            key.delete(id.storage)
+                .map_err(|error| failure("delete", &error))?;
             log::info!("key deleted: {:?}", id.storage);
         }
         Ok(())
@@ -207,9 +208,9 @@ fn free(handle: NCRYPT_HANDLE) {
 
 impl Key {
     /// Deletes the key. The handle is gone with it; if the call fails, the handle is freed on drop.
-    fn delete(self) -> WinResult<()> {
+    fn delete(self, storage: Storage) -> WinResult<()> {
         // SAFETY: the handle is open and owned by `self`.
-        unsafe { NCryptDeleteKey(self.0, NCRYPT_SILENT_FLAG.0) }?;
+        unsafe { NCryptDeleteKey(self.0, delete_flags(storage)) }?;
         std::mem::forget(self);
         Ok(())
     }
@@ -318,6 +319,14 @@ fn property(handle: NCRYPT_HANDLE, name: PCWSTR) -> WinResult<Vec<u8>> {
     Ok(value)
 }
 
+/// The flags for deleting a key; the Platform Crypto Provider refuses the silent flag there.
+fn delete_flags(storage: Storage) -> u32 {
+    match storage {
+        Storage::Tpm => 0,
+        _ => NCRYPT_SILENT_FLAG.0,
+    }
+}
+
 fn provider_name(storage: Storage) -> PCWSTR {
     match storage {
         Storage::Tpm => MS_PLATFORM_CRYPTO_PROVIDER,
@@ -377,9 +386,9 @@ fn creatable_types(storage: Storage) -> Option<Vec<KeyType>> {
 
 /// Whether a key of this type can be made in the provider: one is made and deleted.
 fn probe(provider: &Provider, storage: Storage, key_type: KeyType) -> bool {
-    match create_key(provider, key_type) {
+    match create_key(provider, storage, key_type) {
         Ok((key, _)) => {
-            if let Err(error) = key.delete() {
+            if let Err(error) = key.delete(storage) {
                 log::warn!(
                     "key storage {storage:?} probe key not deleted: Windows error {:#010x}",
                     error.code().0
@@ -457,7 +466,11 @@ fn persisted_key(provider: &Provider, algorithm: PCWSTR, name: PCWSTR) -> WinRes
 }
 
 /// A signing key that is not exportable, with a new container name; a failure deletes what was made.
-fn create_key(provider: &Provider, key_type: KeyType) -> Result<(Key, String), KeyError> {
+fn create_key(
+    provider: &Provider,
+    storage: Storage,
+    key_type: KeyType,
+) -> Result<(Key, String), KeyError> {
     let name = container_name()?;
     let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let key = persisted_key(provider, algorithm(key_type), PCWSTR(wide.as_ptr()))
@@ -465,7 +478,7 @@ fn create_key(provider: &Provider, key_type: KeyType) -> Result<(Key, String), K
     match configure(&key, key_type) {
         Ok(()) => Ok((key, name)),
         Err(error) => {
-            discard(key);
+            discard(key, storage);
             Err(failure("create", &error))
         }
     }
@@ -507,8 +520,8 @@ fn algorithm(key_type: KeyType) -> PCWSTR {
 }
 
 /// Deletes a key that was made but cannot be used; if that fails too, the handle is freed.
-fn discard(key: Key) {
-    if let Err(error) = key.delete() {
+fn discard(key: Key, storage: Storage) {
+    if let Err(error) = key.delete(storage) {
         log::warn!(
             "key storage half-made key not deleted: Windows error {:#010x}",
             error.code().0
@@ -642,5 +655,11 @@ mod tests {
             .flat_map(u16::to_le_bytes)
             .collect();
         assert_eq!(utf16_string(&bytes), "RSA");
+    }
+
+    #[test]
+    fn only_a_tpm_key_is_deleted_without_the_silent_flag() {
+        assert_eq!(delete_flags(Storage::Tpm), 0);
+        assert_eq!(delete_flags(Storage::Software), NCRYPT_SILENT_FLAG.0);
     }
 }

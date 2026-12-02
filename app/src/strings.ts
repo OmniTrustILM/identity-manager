@@ -392,6 +392,8 @@ export const strings = {
         rsa2048: 'RSA 2048',
         rsa3072: 'RSA 3072',
         rsa4096: 'RSA 4096',
+        rsa6144: 'RSA 6144',
+        rsa8192: 'RSA 8192',
         mlDsa44: 'ML-DSA-44',
         mlDsa65: 'ML-DSA-65',
         mlDsa87: 'ML-DSA-87',
@@ -534,11 +536,13 @@ export const strings = {
     renewalNotIssued: 'ILM could not renew the certificate.',
     renewalNotInstalled: 'ILM renewed the certificate, but it could not be installed. The app will try again.',
     renewalFailed: 'The certificate could not be renewed.',
+    ilmSaid: (words: string) => `ILM said: ${words}`,
     renewalSwitchFailed: 'The switch could not be changed.',
     revoke: 'Revoke…',
     revokeConfirm: 'Revoke',
     revokeQuestion: (name: string) => `Revoke ${name}?`,
-    revokeMessage: 'It stops working everywhere within minutes. This cannot be undone.',
+    revokeMessage:
+        'Services that check revocation stop accepting it once the certificate authority publishes the revocation. This cannot be undone.',
     revokeReasonLabel: 'Reason',
     revokeReasons: {
         cessationOfOperation: 'No longer needed',

@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use super::{
-    AutomaticRenewal, CheckMinutes, IdleMinutes, Layer, LogLevel, RememberedCertificate, WarnDays,
+    AutomaticRenewal, CheckMinutes, IdleMinutes, IlmView, Layer, LogLevel, RememberedCertificate,
+    WarnDays,
 };
 use crate::ilm::IlmUrl;
 
@@ -21,6 +22,7 @@ const CHECK_EVERY: &str = "checkEvery";
 const WARN_DAYS: &str = "warnDays";
 const AUTOMATIC_RENEWAL: &str = "automaticRenewal";
 const SIGN_IN_CERTIFICATE: &str = "signInCertificate";
+const ILM_VIEW: &str = "ilmView";
 
 /// Reads the person's layer; a missing, unreadable or malformed file gives an empty layer
 /// and an invalid or unknown key is dropped.
@@ -52,6 +54,25 @@ fn remembered_certificate(value: &Value) -> Option<RememberedCertificate> {
     Some(RememberedCertificate { ilm, fingerprint })
 }
 
+fn ilm_view(value: &Value) -> Option<IlmView> {
+    let ilm = serde_json::from_value(value.get("ilm")?.clone()).ok()?;
+    let sign_in = match value.get("signIn") {
+        None | Some(Value::Null) => None,
+        Some(print) => Some(print.as_str()?.parse().ok()?),
+    };
+    let revoked = value
+        .get("revoked")?
+        .as_array()?
+        .iter()
+        .map(|print| print.as_str()?.parse().ok())
+        .collect::<Option<_>>()?;
+    Some(IlmView {
+        ilm,
+        sign_in,
+        revoked,
+    })
+}
+
 fn parse(entries: Map<String, Value>) -> Layer {
     let mut layer = Layer::default();
     for (key, value) in entries {
@@ -72,6 +93,7 @@ fn parse(entries: Map<String, Value>) -> Layer {
             SIGN_IN_CERTIFICATE => {
                 layer.sign_in_certificate = remembered_certificate(&value);
             }
+            ILM_VIEW => layer.ilm_view = ilm_view(&value),
             _ => log::warn!("ignoring unknown setting {key}"),
         }
         let kept = match key.as_str() {
@@ -85,6 +107,7 @@ fn parse(entries: Map<String, Value>) -> Layer {
             WARN_DAYS => layer.warn_days.is_some(),
             AUTOMATIC_RENEWAL => layer.automatic_renewal.is_some(),
             SIGN_IN_CERTIFICATE => layer.sign_in_certificate.is_some(),
+            ILM_VIEW => layer.ilm_view.is_some(),
             _ => continue,
         };
         if !kept {
@@ -131,6 +154,16 @@ pub fn save(path: &Path, layer: &Layer) -> io::Result<()> {
             serde_json::json!({
                 "ilm": serde_json::to_value(&value.ilm)?,
                 "fingerprint": value.fingerprint.to_string(),
+            }),
+        );
+    }
+    if let Some(value) = &layer.ilm_view {
+        entries.insert(
+            ILM_VIEW.into(),
+            serde_json::json!({
+                "ilm": serde_json::to_value(&value.ilm)?,
+                "signIn": value.sign_in.map(|print| print.to_string()),
+                "revoked": value.revoked.iter().map(ToString::to_string).collect::<Vec<_>>(),
             }),
         );
     }
@@ -191,6 +224,7 @@ mod tests {
             request_profiles: None,
             sign_in_certificate_profile: None,
             sign_in_certificate: Some(remembered()),
+            ilm_view: Some(view()),
         }
     }
 
@@ -198,6 +232,14 @@ mod tests {
         RememberedCertificate {
             ilm: IlmUrl::parse("ilm.example.com").unwrap(),
             fingerprint: Fingerprint::of(b"certificate"),
+        }
+    }
+
+    fn view() -> IlmView {
+        IlmView {
+            ilm: IlmUrl::parse("ilm.example.com").unwrap(),
+            sign_in: Some(Fingerprint::of(b"sign-in")),
+            revoked: vec![Fingerprint::of(b"revoked")],
         }
     }
 
@@ -242,6 +284,11 @@ mod tests {
                 "signInCertificate": {
                     "ilm": "https://ilm.example.com",
                     "fingerprint": Fingerprint::of(b"certificate").to_string()
+                },
+                "ilmView": {
+                    "ilm": "https://ilm.example.com",
+                    "signIn": Fingerprint::of(b"sign-in").to_string(),
+                    "revoked": [Fingerprint::of(b"revoked").to_string()]
                 }
             })
         );
@@ -368,6 +415,37 @@ mod tests {
         ] {
             fs::write(&path, format!(r#"{{"signInCertificate":{invalid}}}"#)).unwrap();
             assert_eq!(load(&path), Layer::default());
+        }
+    }
+
+    #[test]
+    fn what_ilm_said_is_read_and_an_invalid_value_is_dropped() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let (sign_in, revoked) = (Fingerprint::of(b"sign-in"), Fingerprint::of(b"revoked"));
+        fs::write(
+            &path,
+            format!(
+                r#"{{"ilmView":{{"ilm":"https://ilm.example.com","signIn":"{sign_in}","revoked":["{revoked}"]}}}}"#
+            ),
+        )
+        .unwrap();
+        assert_eq!(load(&path).ilm_view, Some(view()));
+        fs::write(
+            &path,
+            r#"{"ilmView":{"ilm":"https://ilm.example.com","revoked":[]}}"#,
+        )
+        .unwrap();
+        assert_eq!(load(&path).ilm_view.unwrap().sign_in, None);
+        for invalid in [
+            r#"{"ilm":"https://ilm.example.com","signIn":"nope","revoked":[]}"#,
+            r#"{"ilm":"https://ilm.example.com","revoked":["nope"]}"#,
+            r#"{"ilm":"https://ilm.example.com"}"#,
+            r#"{"revoked":[]}"#,
+            "7",
+        ] {
+            fs::write(&path, format!(r#"{{"ilmView":{invalid}}}"#)).unwrap();
+            assert_eq!(load(&path), Layer::default(), "{invalid}");
         }
     }
 

@@ -15,6 +15,8 @@ mod local_time;
 mod lock;
 #[cfg(any(windows, test))]
 mod main_window;
+#[cfg(windows)]
+mod menu_theme;
 mod mode;
 mod notice;
 mod renewal;
@@ -33,7 +35,7 @@ use log::LevelFilter;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use tauri::{AppHandle, Manager, Runtime, WindowEvent};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 pub use mode::Mode;
@@ -152,6 +154,10 @@ fn builder<R: Runtime>(mode: Mode) -> tauri::Builder<R> {
         .enable_macos_default_menu(false)
         .on_window_event(|window, event| {
             summary::hide_on_focus_loss(window, event);
+            #[cfg(windows)]
+            if let WindowEvent::ThemeChanged(theme) = event {
+                menu_theme::follow(*theme);
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
@@ -195,6 +201,7 @@ fn builder<R: Runtime>(mode: Mode) -> tauri::Builder<R> {
                 certificates::system_identities(),
             );
             update::start(app.handle(), mode);
+            create_windows(app.handle())?;
             log::info!("starting {} {} in {mode:?} mode", info.name, info.version);
             if mode == Mode::SelfCheck {
                 println!("{}", self_check::policy_line(&im_core::policy::read()));
@@ -208,6 +215,10 @@ fn builder<R: Runtime>(mode: Mode) -> tauri::Builder<R> {
             }
             // Same main-thread limit as the default menu above.
             if !cfg!(test) {
+                #[cfg(windows)]
+                if let Some(Ok(theme)) = app.get_webview_window("main").map(|main| main.theme()) {
+                    menu_theme::follow(theme);
+                }
                 tray::create(app.handle())?;
                 log::info!("tray icon created");
                 #[cfg(windows)]
@@ -215,6 +226,15 @@ fn builder<R: Runtime>(mode: Mode) -> tauri::Builder<R> {
             }
             Ok(())
         })
+}
+
+/// Builds the configured windows, which the configuration does not create, once the state their pages ask for
+/// is managed.
+fn create_windows<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    for window in &app.config().app.windows {
+        WebviewWindowBuilder::from_config(app, window)?.build()?;
+    }
+    Ok(())
 }
 
 fn context<R: Runtime>() -> tauri::Context<R> {
@@ -242,8 +262,9 @@ pub fn run() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tauri::WebviewUrl;
     use tauri::test::{MockRuntime, mock_context, noop_assets};
-    use tauri::{WebviewUrl, WebviewWindowBuilder};
+    use tauri::utils::config::WindowConfig;
 
     fn build(mode: Mode) -> tauri::App<MockRuntime> {
         builder::<MockRuntime>(mode)
@@ -278,5 +299,51 @@ mod tests {
     fn show_main_window_without_a_window_does_nothing() {
         let app = build(Mode::SelfCheck);
         show_main_window(app.handle());
+    }
+
+    fn configured_windows(file: &str) -> Vec<serde_json::Value> {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+        let text = std::fs::read_to_string(path).expect("the configuration is readable");
+        let config: serde_json::Value =
+            serde_json::from_str(&text).expect("the configuration is JSON");
+        config["app"]["windows"]
+            .as_array()
+            .expect("the configuration has windows")
+            .clone()
+    }
+
+    #[test]
+    fn the_configuration_leaves_every_window_to_setup() {
+        for file in [
+            "tauri.conf.json",
+            "tauri.macos.conf.json",
+            "tauri.windows.conf.json",
+        ] {
+            let windows = configured_windows(file);
+            assert_eq!(windows.len(), 2, "{file}");
+            for window in windows {
+                assert_eq!(window["create"], false, "{file}: {}", window["label"]);
+            }
+        }
+    }
+
+    #[test]
+    fn setup_creates_both_windows_with_their_state_managed() {
+        let mut context = mock_context(noop_assets());
+        context.config_mut().app.windows = configured_windows("tauri.conf.json")
+            .into_iter()
+            .map(|window| serde_json::from_value::<WindowConfig>(window).expect("a window"))
+            .collect();
+        let mut app = builder::<MockRuntime>(Mode::Normal)
+            .build(context)
+            .expect("the mock app builds");
+        assert!(app.get_webview_window("main").is_none());
+        // Setup runs when the event loop starts; one iteration runs it.
+        #[allow(deprecated)]
+        app.run_iteration(|_, _| {});
+        assert!(app.get_webview_window("main").is_some());
+        assert!(app.get_webview_window("summary").is_some());
+        assert!(app.try_state::<Arc<settings::Settings>>().is_some());
+        assert!(app.try_state::<session::SignIn>().is_some());
     }
 }

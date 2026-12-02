@@ -71,7 +71,7 @@ export function FingerprintGroup({ fingerprint }: Readonly<{ fingerprint: string
     return (
         <section className="flex flex-col gap-s2">
             <h3 className="text-caption font-semibold text-secondary">{strings.fingerprintTitle}</h3>
-            <p data-fingerprint className="select-text font-mono text-caption text-primary">
+            <p data-fingerprint className="select-text break-all font-mono text-caption text-primary">
                 {fingerprintLines(fingerprint).map((line) => (
                     <span key={line} className="block">
                         {line}

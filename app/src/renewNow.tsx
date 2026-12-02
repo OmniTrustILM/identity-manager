@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { type FollowView, renewNow } from './bridge';
-import { type Outcome, type Progress, refusal, useFollowedRequest } from './followed';
+import { ilmWords, type Outcome, type Progress, refusal, useFollowedRequest } from './followed';
 import { strings } from './strings';
 
 /** How a followed renewal stands, and whether that is the end of it. */
@@ -38,7 +38,14 @@ export function useRenewNow(): { progress: Progress | null; renew: (fingerprint:
             setProgress({ kind: 'busy', text: strings.renewing });
             renewNow(fingerprint).then(
                 (requested) => follow(requested.certificate),
-                (error) => setProgress({ kind: 'failed', text: refusal(error, strings.renewalFailed) }),
+                (error) => {
+                    const said = ilmWords(error);
+                    setProgress(
+                        said === null
+                            ? { kind: 'failed', text: refusal(error, strings.renewalFailed) }
+                            : { kind: 'failed', text: strings.renewalFailed, detail: strings.ilmSaid(said) },
+                    );
+                },
             );
         },
         [follow, setProgress],
@@ -54,9 +61,10 @@ export function RenewStatus({ progress }: Readonly<{ progress: Progress | null }
     }
     if (progress.kind === 'failed') {
         return (
-            <p role="alert" className="text-caption text-bad">
-                {progress.text}
-            </p>
+            <div role="alert" className="text-caption">
+                <p className="text-bad">{progress.text}</p>
+                {progress.detail && <p className="text-secondary">{progress.detail}</p>}
+            </div>
         );
     }
     return <output className="text-caption text-secondary">{progress.text}</output>;

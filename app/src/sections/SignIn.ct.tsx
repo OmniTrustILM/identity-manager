@@ -51,6 +51,7 @@ const alex: CertificateChoice = {
     issuer: 'Example Client CA',
     notAfter: Date.UTC(2027, 2, 14, 12),
     remembered: false,
+    ilmSignIn: false,
 };
 const second: CertificateChoice = {
     ...alex,

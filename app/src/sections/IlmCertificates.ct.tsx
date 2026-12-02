@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
 import { keyboardReady } from '../../playwright/focus';
-import { ilmCertificate, inventory, page as ilmPage } from '../../playwright/ilm';
+import { ilmCertificate, inDays, inventory, page as ilmPage } from '../../playwright/ilm';
 import { CertificatesStory, type IlmAnswer } from '../../playwright/stories';
 import type { LocalCertificateView, Platform } from '../bridge';
 
@@ -17,7 +17,7 @@ const local: LocalCertificateView = {
     issuerName: 'Demo Issuing CA',
     serial: '5E:2B',
     notBefore: Date.now() - 100 * day,
-    notAfter: Date.now() + 212 * day,
+    notAfter: inDays(212),
     uses: [{ kind: 'clientAuth' }],
     alternativeNames: [],
     key: { kind: 'rsa', value: { bits: 2048 } },
@@ -101,6 +101,20 @@ for (const os of ['macos', 'windows'] as const) {
         });
     }
 }
+
+test('at 1024 × 720 a long name is cut short in its row and the view does not scroll sideways', async ({ mount, page }) => {
+    const long = 'very-long-client-certificate-name.windows-11-arm.engineering.demo-organization.example.com';
+    const answer = ilmPage([ilmCertificate(long, { issuerName: 'A demo issuing certificate authority with a long name' })]);
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await open(page, mount, 'windows', 'light', { width: 756, inventory: inventory({ firstPage: answer }), pages: { '*': answer } });
+
+    await expect(page.getByRole('option').first().getByTitle(long)).toHaveCSS('text-overflow', 'ellipsis');
+    const overflow = await page.evaluate(() => {
+        const main = document.querySelector('main') as HTMLElement;
+        return main.scrollWidth - main.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+});
 
 test('rows are named by certificate, issuer, state, expiry, whether it is here and whether it is archived', async ({ mount, page }) => {
     await open(page, mount, 'macos', 'light');

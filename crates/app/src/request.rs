@@ -53,8 +53,8 @@ impl From<StorageId> for Storage {
     }
 }
 
-/// A kind of key as the interface names it: `rsa2048`, `rsa3072`, `rsa4096`, `ecP256`, `ecP384`, `ecP521`,
-/// `mlDsa44`, `mlDsa65` or `mlDsa87`.
+/// A kind of key as the interface names it: `rsa2048`, `rsa3072`, `rsa4096`, `rsa6144`, `rsa8192`, `ecP256`,
+/// `ecP384`, `ecP521`, `mlDsa44`, `mlDsa65` or `mlDsa87`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, type = "string"))]
 pub struct KeyTypeId(KeyType);

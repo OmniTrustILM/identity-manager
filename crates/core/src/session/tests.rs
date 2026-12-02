@@ -45,6 +45,18 @@ impl ConnectionSettings for TestSettings {
         Ok(())
     }
 
+    fn save_ilm_view(
+        &self,
+        _: &IlmUrl,
+        sign_in: Option<&Fingerprint>,
+        revoked: &[Fingerprint],
+    ) -> Result<(), String> {
+        let mut connection = self.connection.lock().unwrap();
+        connection.ilm_sign_in = sign_in.copied();
+        connection.revoked = revoked.to_vec();
+        Ok(())
+    }
+
     fn forget_certificate(&self, failed: Option<&Fingerprint>) -> Result<(), String> {
         if self.broken.load(Ordering::SeqCst) {
             return Err("the settings file is read-only".to_owned());
@@ -746,9 +758,9 @@ async fn a_start_whose_profile_is_refused_is_signed_out_and_the_item_removed() {
 }
 
 #[tokio::test]
-async fn an_access_token_that_expires_within_a_minute_is_renewed_before_the_call() {
+async fn an_access_token_that_has_expired_is_renewed_before_the_call() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world
         .grant("refresh_token", tokens("a2", Some("r1"), 3600), None)
         .await;
@@ -761,6 +773,52 @@ async fn an_access_token_that_expires_within_a_minute_is_renewed_before_the_call
 
     assert_eq!(world.requests(&world.idp, "/token").await.len(), 2);
     assert_eq!(world.requests(&world.ilm, "/api/v1/things").await.len(), 2);
+}
+
+#[test]
+fn the_renewal_margin_is_a_minute_or_half_the_lifetime_when_that_is_less() {
+    let margin = |seconds| renew_margin(Duration::from_secs(seconds));
+
+    assert_eq!(margin(3600), Duration::from_secs(60));
+    assert_eq!(margin(300), Duration::from_secs(60));
+    assert_eq!(margin(120), Duration::from_secs(60));
+    assert_eq!(margin(60), Duration::from_secs(30));
+    assert_eq!(margin(0), Duration::ZERO);
+}
+
+#[tokio::test]
+async fn an_access_token_that_lives_a_minute_is_not_renewed_on_the_next_call() {
+    let world = World::new().await;
+    world.code_grant("a1", Some("r1"), 60).await;
+    world.profile_for("a1").await;
+    world.serve_things(Some("a1")).await;
+    world.sign_in().await;
+
+    assert_eq!(world.call_things().await, Ok(200));
+    assert_eq!(world.call_things().await, Ok(200));
+
+    assert_eq!(world.requests(&world.idp, "/token").await.len(), 1);
+}
+
+#[tokio::test]
+async fn an_access_token_with_less_than_the_margin_left_is_renewed_before_the_call() {
+    let world = World::new().await;
+    world.code_grant("a1", Some("r1"), 300).await;
+    world
+        .grant("refresh_token", tokens("a2", Some("r1"), 3600), None)
+        .await;
+    world.profile_for("a1").await;
+    world.serve_things(Some("a2")).await;
+    world.sign_in().await;
+    if let State::SignedIn(active) = &mut *lock(&world.session.state)
+        && let Credential::OAuth(oauth) = &mut active.credential
+    {
+        oauth.expires_at = Instant::now() + Duration::from_secs(59);
+    }
+
+    assert_eq!(world.call_things().await, Ok(200));
+
+    assert_eq!(world.requests(&world.idp, "/token").await.len(), 2);
 }
 
 #[tokio::test]
@@ -830,7 +888,7 @@ impl Respond for ChecksTheStore {
 #[tokio::test]
 async fn a_rotated_refresh_token_is_saved_before_the_call_goes_on() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world
         .grant("refresh_token", tokens("a2", Some("r2"), 3600), None)
         .await;
@@ -855,7 +913,7 @@ async fn a_rotated_refresh_token_is_saved_before_the_call_goes_on() {
 #[tokio::test]
 async fn a_refused_renewal_deletes_the_item_and_signs_out() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world.grant("refresh_token", invalid_grant(), None).await;
     world.profile_for("a1").await;
     world.sign_in().await;
@@ -873,7 +931,7 @@ async fn a_refused_renewal_deletes_the_item_and_signs_out() {
 #[tokio::test]
 async fn an_unreachable_provider_keeps_the_item_and_the_next_call_tries_again() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world
         .grant("refresh_token", ResponseTemplate::new(503), Some(1))
         .await;
@@ -1015,7 +1073,7 @@ async fn a_browser_sign_in_forgets_the_remembered_certificate() {
 #[tokio::test]
 async fn a_rotated_refresh_token_the_store_cannot_save_is_used_from_memory() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world.profile_for("a1").await;
     for (refresh, access, rotated) in [("r1", "a2", "r2"), ("r2", "a3", "r3")] {
         Mock::given(method("POST"))
@@ -1125,7 +1183,7 @@ async fn a_token_is_given_only_for_the_ilm_signed_in_to() {
 #[tokio::test]
 async fn a_saved_item_of_another_provider_is_never_sent_for_renewal() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world.profile_for("a1").await;
     world.sign_in().await;
     world
@@ -1316,7 +1374,7 @@ async fn the_log_of_a_full_flow_holds_no_secret() {
     capture_logs();
     let world = World::new().await;
     world
-        .code_grant("ACCESS-SECRET-1", Some("REFRESH-SECRET-1"), 30)
+        .code_grant("ACCESS-SECRET-1", Some("REFRESH-SECRET-1"), 0)
         .await;
     world
         .grant(
@@ -1498,7 +1556,7 @@ async fn a_check_while_not_signed_in_does_nothing() {
 #[tokio::test]
 async fn a_check_that_cannot_reach_a_service_flags_the_sign_in_and_the_next_one_clears_it() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world
         .grant("refresh_token", ResponseTemplate::new(503), Some(1))
         .await;
@@ -1561,7 +1619,7 @@ async fn a_check_that_ilm_refuses_ends_the_sign_in_with_a_way_to_repeat_it() {
 #[tokio::test]
 async fn a_check_whose_renewal_is_refused_ends_the_sign_in_with_a_way_to_repeat_it() {
     let world = World::new().await;
-    world.code_grant("a1", Some("r1"), 30).await;
+    world.code_grant("a1", Some("r1"), 0).await;
     world.grant("refresh_token", invalid_grant(), None).await;
     world.profile_for("a1").await;
     world.sign_in().await;
