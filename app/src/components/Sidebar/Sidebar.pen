@@ -1,414 +1,4506 @@
 {
-  "version": "2.22",
+  "version": "2.26",
   "children": [
     {
-      "type": "frame",
-      "id": "HB5Pz",
-      "x": 0,
-      "y": 0,
-      "name": "Sidebar entry/Rest",
-      "reusable": true,
-      "width": 204,
-      "fill": "#00000000",
-      "cornerRadius": "$radius.control",
-      "gap": 8,
-      "padding": [
-        0,
-        12
-      ],
-      "alignItems": "center",
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
       "children": [
         {
-          "type": "icon",
-          "id": "V32A0F",
-          "name": "Icon",
-          "width": 16,
-          "height": 16,
-          "icon": "layout-grid",
-          "library": "lucide",
-          "fill": "$color.text-primary"
+          "type": "frame",
+          "id": "c8dyd",
+          "x": 1300,
+          "y": 0,
+          "name": "Library/macOS light",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          },
+          "fill": "$color.surface",
+          "layout": "vertical",
+          "gap": 28,
+          "padding": 32,
+          "children": [
+            {
+              "type": "text",
+              "id": "ixZi6",
+              "name": "Library title",
+              "fill": "$color.text-primary",
+              "content": "Identity Manager component library",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.title2",
+              "fontWeight": "600"
+            },
+            {
+              "type": "frame",
+              "id": "Exwfl",
+              "name": "Section Icon tile",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "eCNnM",
+                  "name": "Section label Icon tile",
+                  "fill": "$color.text-secondary",
+                  "content": "Icon tile",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "W2u6V",
+                  "name": "Items Icon tile",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "variants",
+                      "id": "aJkHu",
+                      "name": "Icon tile",
+                      "reusable": {
+                        "tone": [
+                          "accent",
+                          "fine",
+                          "attention",
+                          "wait",
+                          "bad"
+                        ],
+                        "size": [
+                          "row",
+                          "large"
+                        ]
+                      },
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "IkAsr",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "accent",
+                            "size": "row"
+                          },
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$color.accent-tint",
+                          "cornerRadius": "$radius.tile",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "L76GrF",
+                              "name": "Tile icon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "L0SWg",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "fine",
+                            "size": "row"
+                          },
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$color.status-fine-tint",
+                          "cornerRadius": "$radius.tile",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "g93c3b",
+                              "name": "Tile icon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-fine"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "qXcuu",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "attention",
+                            "size": "row"
+                          },
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$color.status-attention-tint",
+                          "cornerRadius": "$radius.tile",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "x2jip",
+                              "name": "Tile icon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-attention-text"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "F3uk9Y",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "wait",
+                            "size": "row"
+                          },
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$color.status-wait-tint",
+                          "cornerRadius": "$radius.tile",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "ms8aH",
+                              "name": "Tile icon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-wait"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "S4c5Qc",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "bad",
+                            "size": "row"
+                          },
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$color.status-bad-tint",
+                          "cornerRadius": "$radius.tile",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "XrlAd",
+                              "name": "Tile icon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-bad"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "CMOG5",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "accent",
+                            "size": "large"
+                          },
+                          "width": 52,
+                          "height": 52,
+                          "fill": "$color.accent-tint",
+                          "cornerRadius": "$radius.tile-large",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "YlBNR",
+                              "name": "Tile icon",
+                              "width": 26,
+                              "height": 26,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "rMWdQ",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "fine",
+                            "size": "large"
+                          },
+                          "width": 52,
+                          "height": 52,
+                          "fill": "$color.status-fine-tint",
+                          "cornerRadius": "$radius.tile-large",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aWEoN",
+                              "name": "Tile icon",
+                              "width": 26,
+                              "height": 26,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-fine"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AKUUb",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "attention",
+                            "size": "large"
+                          },
+                          "width": 52,
+                          "height": 52,
+                          "fill": "$color.status-attention-tint",
+                          "cornerRadius": "$radius.tile-large",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "SUg5l",
+                              "name": "Tile icon",
+                              "width": 26,
+                              "height": 26,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-attention-text"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "N1HUNA",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "wait",
+                            "size": "large"
+                          },
+                          "width": 52,
+                          "height": 52,
+                          "fill": "$color.status-wait-tint",
+                          "cornerRadius": "$radius.tile-large",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "K5Hj8q",
+                              "name": "Tile icon",
+                              "width": 26,
+                              "height": 26,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-wait"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Fjxgz",
+                          "name": "Icon tile",
+                          "reusable": {
+                            "tone": "bad",
+                            "size": "large"
+                          },
+                          "width": 52,
+                          "height": 52,
+                          "fill": "$color.status-bad-tint",
+                          "cornerRadius": "$radius.tile-large",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "DG6RL",
+                              "name": "Tile icon",
+                              "width": 26,
+                              "height": 26,
+                              "icon": "file-badge",
+                              "library": "lucide",
+                              "fill": "$color.status-bad"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "iHrCU",
+              "name": "Section Status dot and pill",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "qZdk5",
+                  "name": "Section label Status dot and pill",
+                  "fill": "$color.text-secondary",
+                  "content": "Status dot and pill",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "GxfOd",
+                  "name": "Items Status dot and pill",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "variants",
+                      "id": "e9ObTI",
+                      "name": "Status dot",
+                      "reusable": {
+                        "tone": [
+                          "accent",
+                          "fine",
+                          "attention",
+                          "wait",
+                          "bad"
+                        ]
+                      },
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "jcXOk",
+                          "name": "Status dot",
+                          "reusable": {
+                            "tone": "accent"
+                          },
+                          "fill": "$color.accent",
+                          "width": 7,
+                          "height": 7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "l7g8v",
+                          "name": "Status dot",
+                          "reusable": {
+                            "tone": "fine"
+                          },
+                          "fill": "$color.status-fine",
+                          "width": 7,
+                          "height": 7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "iv1Dq",
+                          "name": "Status dot",
+                          "reusable": {
+                            "tone": "attention"
+                          },
+                          "fill": "$color.status-attention-text",
+                          "width": 7,
+                          "height": 7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "ew9Fn",
+                          "name": "Status dot",
+                          "reusable": {
+                            "tone": "wait"
+                          },
+                          "fill": "$color.status-wait",
+                          "width": 7,
+                          "height": 7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "kElNk",
+                          "name": "Status dot",
+                          "reusable": {
+                            "tone": "bad"
+                          },
+                          "fill": "$color.status-bad",
+                          "width": 7,
+                          "height": 7
+                        }
+                      ]
+                    },
+                    {
+                      "type": "variants",
+                      "id": "pFkLY",
+                      "name": "Status pill",
+                      "reusable": {
+                        "tone": [
+                          "accent",
+                          "fine",
+                          "attention",
+                          "wait",
+                          "bad"
+                        ]
+                      },
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Kvh9N",
+                          "name": "Status pill",
+                          "reusable": {
+                            "tone": "accent"
+                          },
+                          "fill": "$color.accent-tint",
+                          "cornerRadius": "$radius.pill",
+                          "padding": [
+                            3,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "J2Jfu",
+                              "name": "Pill label",
+                              "fill": "$color.accent",
+                              "content": "Managed by ILM",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.caption",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "YmtK2",
+                          "name": "Status pill",
+                          "reusable": {
+                            "tone": "fine"
+                          },
+                          "fill": "$color.status-fine-tint",
+                          "cornerRadius": "$radius.pill",
+                          "padding": [
+                            3,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Parzg",
+                              "name": "Pill label",
+                              "fill": "$color.status-fine",
+                              "content": "Valid",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.caption",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "g9XD2",
+                          "name": "Status pill",
+                          "reusable": {
+                            "tone": "attention"
+                          },
+                          "fill": "$color.status-attention-tint",
+                          "cornerRadius": "$radius.pill",
+                          "padding": [
+                            3,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "etxQP",
+                              "name": "Pill label",
+                              "fill": "$color.status-attention-text",
+                              "content": "Expires in 12 days",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.caption",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "qKeHt",
+                          "name": "Status pill",
+                          "reusable": {
+                            "tone": "wait"
+                          },
+                          "fill": "$color.status-wait-tint",
+                          "cornerRadius": "$radius.pill",
+                          "padding": [
+                            3,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "H6QDmP",
+                              "name": "Pill label",
+                              "fill": "$color.text-secondary",
+                              "content": "Not in ILM",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.caption",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "JvYIF",
+                          "name": "Status pill",
+                          "reusable": {
+                            "tone": "bad"
+                          },
+                          "fill": "$color.status-bad-tint",
+                          "cornerRadius": "$radius.pill",
+                          "padding": [
+                            3,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "vKm6p",
+                              "name": "Pill label",
+                              "fill": "$color.status-bad",
+                              "content": "Revoked in ILM",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.caption",
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "w3WC2c",
+              "name": "Section Buttons",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "YOIfV",
+                  "name": "Section label Buttons",
+                  "fill": "$color.text-secondary",
+                  "content": "Buttons",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "xOYcb",
+                  "name": "Items Buttons",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "variants",
+                      "id": "mbH4i",
+                      "name": "Button",
+                      "reusable": {
+                        "kind": [
+                          "primary",
+                          "secondary",
+                          "plain"
+                        ]
+                      },
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "HOFrA",
+                          "name": "Button",
+                          "reusable": {
+                            "kind": "primary"
+                          },
+                          "height": 32,
+                          "fill": "$color.accent",
+                          "cornerRadius": "$radius.control",
+                          "gap": 6,
+                          "padding": [
+                            0,
+                            14
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "l5v62D",
+                              "name": "Button label",
+                              "fill": "$color.accent-text",
+                              "content": "Request certificate",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lL4po",
+                          "name": "Button",
+                          "reusable": {
+                            "kind": "secondary"
+                          },
+                          "height": 32,
+                          "fill": "$color.button",
+                          "cornerRadius": "$radius.control",
+                          "stroke": "$color.button-edge",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "gap": 6,
+                          "padding": [
+                            0,
+                            14
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "b3X98u",
+                              "name": "Button label",
+                              "fill": "$color.text-primary",
+                              "content": "Add to ILM",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ADXMj",
+                          "name": "Button",
+                          "reusable": {
+                            "kind": "plain"
+                          },
+                          "height": 32,
+                          "cornerRadius": "$radius.control",
+                          "gap": 6,
+                          "padding": [
+                            0,
+                            14
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "X2GZ1",
+                              "name": "Button label",
+                              "fill": "$color.accent",
+                              "content": "Show in ILM",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "n2CiNe",
+                      "name": "Segmented control",
+                      "reusable": true,
+                      "fill": "$color.button",
+                      "cornerRadius": "$radius.control",
+                      "stroke": "$color.button-edge",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 2,
+                      "padding": 2,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "SB0W2",
+                          "name": "Segment current",
+                          "fill": "$color.surface",
+                          "cornerRadius": "$radius.control",
+                          "effect": {
+                            "type": "shadow",
+                            "shadowType": "outer",
+                            "color": "#0000001F",
+                            "offset": {
+                              "x": 0,
+                              "y": 1
+                            },
+                            "blur": 2
+                          },
+                          "padding": [
+                            5,
+                            14
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "gzhhy",
+                              "name": "Segment current label",
+                              "fill": "$color.text-primary",
+                              "content": "On this Mac",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "500"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "dkF5a",
+                          "name": "Segment other",
+                          "cornerRadius": "$radius.control",
+                          "padding": [
+                            5,
+                            14
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "OhZBa",
+                              "name": "Segment other label",
+                              "fill": "$color.text-secondary",
+                              "content": "In ILM",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "l8Z1I",
+              "name": "Section Sidebar item",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "nQ4N8",
+                  "name": "Section label Sidebar item",
+                  "fill": "$color.text-secondary",
+                  "content": "Sidebar item",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "RvSuU",
+                  "name": "Items Sidebar item",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "variants",
+                      "id": "lBvPL",
+                      "name": "Sidebar item",
+                      "reusable": {
+                        "state": [
+                          "default",
+                          "current"
+                        ]
+                      },
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "j5dM5J",
+                          "name": "Sidebar item",
+                          "reusable": {
+                            "state": "default"
+                          },
+                          "width": 204,
+                          "height": 28,
+                          "cornerRadius": "$radius.control",
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "ZmtZO",
+                              "name": "Item icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "layout-grid",
+                              "library": "lucide",
+                              "fill": "$color.text-secondary"
+                            },
+                            {
+                              "type": "text",
+                              "id": "z9nI0",
+                              "name": "Item label",
+                              "fill": "$color.text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Overview",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "vdFp0",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Item badge",
+                              "enabled": false,
+                              "fill": "$color.accent",
+                              "cornerRadius": "$radius.pill",
+                              "padding": [
+                                1,
+                                7
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "eciOz",
+                                  "name": "Badge count",
+                                  "fill": "$color.accent-text",
+                                  "content": "2",
+                                  "fontFamily": "$font.family-preview",
+                                  "fontSize": "$font.caption",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "BIQsG",
+                          "name": "Sidebar item",
+                          "reusable": {
+                            "state": "current"
+                          },
+                          "width": 204,
+                          "height": 28,
+                          "fill": "$color.row-current",
+                          "cornerRadius": "$radius.control",
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "MXhl7",
+                              "name": "Item icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "layout-grid",
+                              "library": "lucide",
+                              "fill": "$color.accent"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Ys1gu",
+                              "name": "Item label",
+                              "fill": "$color.text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Overview",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "vODc3",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Item badge",
+                              "enabled": false,
+                              "fill": "$color.accent",
+                              "cornerRadius": "$radius.pill",
+                              "padding": [
+                                1,
+                                7
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "CrzAj",
+                                  "name": "Badge count",
+                                  "fill": "$color.accent-text",
+                                  "content": "2",
+                                  "fontFamily": "$font.family-preview",
+                                  "fontSize": "$font.caption",
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "H7aS1",
+              "name": "Section Heading and facts",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "DFb3K",
+                  "name": "Section label Heading and facts",
+                  "fill": "$color.text-secondary",
+                  "content": "Heading and facts",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "RYKld",
+                  "name": "Items Heading and facts",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ZwszQ",
+                      "name": "Section heading",
+                      "reusable": true,
+                      "width": 360,
+                      "layout": "vertical",
+                      "gap": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "xOiy3",
+                          "name": "Heading title",
+                          "fill": "$color.text-primary",
+                          "content": "Certificate",
+                          "fontFamily": "$font.family-preview",
+                          "fontSize": "$font.title",
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ixfEF",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Heading caption",
+                          "enabled": false,
+                          "fill": "$color.text-secondary",
+                          "content": "Optional caption",
+                          "fontFamily": "$font.family-preview",
+                          "fontSize": "$font.caption",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kkVS0",
+                      "name": "Fact row",
+                      "reusable": true,
+                      "width": 420,
+                      "gap": 12,
+                      "padding": [
+                        4,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "UWPi4",
+                          "name": "Fact label",
+                          "fill": "$color.text-secondary",
+                          "textGrowth": "fixed-width",
+                          "width": 135,
+                          "content": "Issuer",
+                          "fontFamily": "$font.family-preview",
+                          "fontSize": "$font.body",
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "zikRB",
+                          "name": "Fact value",
+                          "fill": "$color.text-primary",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "CN=DemoClientSubCA_2307RSA, O=3Key Company s.r.o.",
+                          "fontFamily": "$font.family-preview",
+                          "fontSize": "$font.body",
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "J7szUJ",
+              "name": "Section Card row",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "E4gE9",
+                  "name": "Section label Card row",
+                  "fill": "$color.text-secondary",
+                  "content": "Card row",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "FWLEU",
+                  "name": "Items Card row",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "variants",
+                      "id": "umiA9",
+                      "name": "Card row",
+                      "reusable": {
+                        "state": [
+                          "default",
+                          "selected"
+                        ]
+                      },
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ORm0q",
+                          "name": "Card row",
+                          "reusable": {
+                            "state": "default"
+                          },
+                          "width": 560,
+                          "cornerRadius": "$radius.control",
+                          "gap": 12,
+                          "padding": [
+                            0,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "id": "wsjH5",
+                              "type": "ref",
+                              "ref": "aJkHu",
+                              "name": "Row tile",
+                              "variant": {
+                                "tone": "accent",
+                                "size": "row"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "rZ5m0",
+                              "name": "Row body",
+                              "width": "fill_container",
+                              "stroke": "$color.separator",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "gap": 12,
+                              "padding": [
+                                8,
+                                0
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "R3FuF",
+                                  "name": "Row texts",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "YEyCZ",
+                                      "name": "Name line",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "GeQvs",
+                                          "name": "Row name",
+                                          "fill": "$color.text-primary",
+                                          "content": "im-contractor-rr-sw",
+                                          "fontFamily": "$font.family-preview",
+                                          "fontSize": "$font.body",
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "Et1PT",
+                                          "x": 0,
+                                          "y": 0,
+                                          "name": "Sign-in mark",
+                                          "enabled": false,
+                                          "width": 12,
+                                          "height": 12,
+                                          "icon": "key-round",
+                                          "library": "lucide",
+                                          "fill": "$color.accent"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "N8CgKN",
+                                      "name": "Row detail",
+                                      "fill": "$color.text-secondary",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "Client authentication · Keychain",
+                                      "fontFamily": "$font.family-preview",
+                                      "fontSize": "$font.caption",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "sKckW",
+                                  "name": "Row trailing",
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "alignItems": "end",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "ssSdk",
+                                      "name": "Status line",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "id": "GBUMk",
+                                          "type": "ref",
+                                          "ref": "e9ObTI",
+                                          "name": "Row dot",
+                                          "variant": {
+                                            "tone": "fine"
+                                          }
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "B9f0V1",
+                                          "name": "Status text",
+                                          "fill": "$color.text-secondary",
+                                          "content": "Expires in 730 days",
+                                          "fontFamily": "$font.family-preview",
+                                          "fontSize": "$font.body",
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "P4qhlm",
+                                      "name": "ILM line",
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "I7l8LJ",
+                                          "name": "ILM icon",
+                                          "width": 11,
+                                          "height": 11,
+                                          "icon": "circle-check",
+                                          "library": "lucide",
+                                          "fill": "$color.status-fine"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "IXytA",
+                                          "name": "ILM text",
+                                          "fill": "$color.status-fine",
+                                          "content": "Managed by ILM",
+                                          "fontFamily": "$font.family-preview",
+                                          "fontSize": "$font.caption",
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "e3Vv90",
+                          "name": "Card row",
+                          "reusable": {
+                            "state": "selected"
+                          },
+                          "width": 560,
+                          "fill": "$color.row-current",
+                          "cornerRadius": "$radius.control",
+                          "gap": 12,
+                          "padding": [
+                            0,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "id": "XsxPQ",
+                              "type": "ref",
+                              "ref": "aJkHu",
+                              "name": "Row tile",
+                              "variant": {
+                                "tone": "accent",
+                                "size": "row"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "yoV5x",
+                              "name": "Row body",
+                              "width": "fill_container",
+                              "stroke": "$color.separator",
+                              "gap": 12,
+                              "padding": [
+                                8,
+                                0
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "jEAKD",
+                                  "name": "Row texts",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "rXalo",
+                                      "name": "Name line",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "r8PEX",
+                                          "name": "Row name",
+                                          "fill": "$color.text-primary",
+                                          "content": "im-contractor-rr-sw",
+                                          "fontFamily": "$font.family-preview",
+                                          "fontSize": "$font.body",
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "NeVp4",
+                                          "x": 0,
+                                          "y": 0,
+                                          "name": "Sign-in mark",
+                                          "enabled": false,
+                                          "width": 12,
+                                          "height": 12,
+                                          "icon": "key-round",
+                                          "library": "lucide",
+                                          "fill": "$color.accent"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "FRSpG",
+                                      "name": "Row detail",
+                                      "fill": "$color.text-secondary",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "Client authentication · Keychain",
+                                      "fontFamily": "$font.family-preview",
+                                      "fontSize": "$font.caption",
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "djCeD",
+                                  "name": "Row trailing",
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "alignItems": "end",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "h3I4hp",
+                                      "name": "Status line",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "id": "F5rIhZ",
+                                          "type": "ref",
+                                          "ref": "e9ObTI",
+                                          "name": "Row dot",
+                                          "variant": {
+                                            "tone": "fine"
+                                          }
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "mkbtP",
+                                          "name": "Status text",
+                                          "fill": "$color.text-secondary",
+                                          "content": "Expires in 730 days",
+                                          "fontFamily": "$font.family-preview",
+                                          "fontSize": "$font.body",
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "U5iFmI",
+                                      "name": "ILM line",
+                                      "gap": 4,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "YpM5y",
+                                          "name": "ILM icon",
+                                          "width": 11,
+                                          "height": 11,
+                                          "icon": "circle-check",
+                                          "library": "lucide",
+                                          "fill": "$color.status-fine"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "pXsbO",
+                                          "name": "ILM text",
+                                          "fill": "$color.status-fine",
+                                          "content": "Managed by ILM",
+                                          "fontFamily": "$font.family-preview",
+                                          "fontSize": "$font.caption",
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BFEdU",
+              "name": "Section Detail header",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "rleEA",
+                  "name": "Section label Detail header",
+                  "fill": "$color.text-secondary",
+                  "content": "Detail header",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "dZAsQ",
+                  "name": "Items Detail header",
+                  "gap": 16,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "yYoQE",
+                      "name": "Detail header",
+                      "reusable": true,
+                      "width": 420,
+                      "gap": 14,
+                      "children": [
+                        {
+                          "id": "N7qgeo",
+                          "type": "ref",
+                          "ref": "aJkHu",
+                          "name": "Header tile",
+                          "variant": {
+                            "tone": "accent",
+                            "size": "large"
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uYOTp",
+                          "name": "Header texts",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 3,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "bKXZx",
+                              "name": "Header title",
+                              "fill": "$color.text-primary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "im-contractor-rr-sw",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.title2",
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "nVFvu",
+                              "name": "Header subtitle",
+                              "fill": "$color.text-secondary",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Client authentication · Keychain",
+                              "fontFamily": "$font.family-preview",
+                              "fontSize": "$font.body",
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "vVkDI",
+                              "name": "Header pills",
+                              "gap": 6,
+                              "padding": [
+                                6,
+                                0,
+                                0,
+                                0
+                              ],
+                              "children": [
+                                {
+                                  "id": "X14Qt",
+                                  "type": "ref",
+                                  "ref": "pFkLY",
+                                  "name": "Pill expiry",
+                                  "variant": {
+                                    "tone": "fine"
+                                  },
+                                  "descendants": {
+                                    "Parzg": {
+                                      "content": "Expires in 730 days"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "rctrr",
+                                  "type": "ref",
+                                  "ref": "pFkLY",
+                                  "name": "Pill ILM",
+                                  "variant": {
+                                    "tone": "accent"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "text",
-          "id": "Q7Frs",
-          "name": "Label",
-          "fill": "$color.text-primary",
-          "content": "Overview",
-          "fontFamily": "$font.family-preview",
-          "fontSize": "$font.body",
-          "fontWeight": "normal"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "XwPc4",
-      "x": 240,
-      "y": 0,
-      "name": "Sidebar entry/Hover",
-      "reusable": true,
-      "width": 204,
-      "fill": "$color.row-hover",
-      "cornerRadius": "$radius.control",
-      "gap": 8,
-      "padding": [
-        0,
-        12
-      ],
-      "alignItems": "center",
-      "children": [
-        {
-          "type": "icon",
-          "id": "GPC6Z",
-          "name": "Icon",
-          "width": 16,
-          "height": 16,
-          "icon": "layout-grid",
-          "library": "lucide",
-          "fill": "$color.text-primary"
+          "type": "frame",
+          "id": "z5fZ8",
+          "x": 0,
+          "y": 0,
+          "name": "Sidebar/person session/macOS",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            0,
+            8,
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "F1Vnon",
+              "name": "Traffic lights",
+              "gap": 8,
+              "padding": [
+                16,
+                8,
+                18,
+                8
+              ],
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "Qoxdn",
+                  "name": "Close",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "bHe97",
+                  "name": "Minimise",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "lo0fn",
+                  "name": "Zoom",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "j2uzX",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "PE0CP",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "Ho6XM",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "yERbl",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "circle-user",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "xwTLP",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "im-contractor",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "F5Zzb",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "VVmF1",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "hSTR0",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "1"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "ZsiiN",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "j3R4YV",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "ZfBxW",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings…"
+                }
+              }
+            }
+          ]
         },
         {
-          "type": "text",
-          "id": "HOIji",
-          "name": "Label",
-          "fill": "$color.text-primary",
-          "content": "Overview",
-          "fontFamily": "$font.family-preview",
-          "fontSize": "$font.body",
-          "fontWeight": "normal"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "mLIXr",
-      "x": 480,
-      "y": 0,
-      "name": "Sidebar entry/Current",
-      "reusable": true,
-      "width": 204,
-      "fill": "$color.row-current",
-      "cornerRadius": "$radius.control",
-      "gap": 8,
-      "padding": [
-        0,
-        12
-      ],
-      "alignItems": "center",
-      "children": [
-        {
-          "type": "icon",
-          "id": "oTWxp",
-          "name": "Icon",
-          "width": 16,
-          "height": 16,
-          "icon": "layout-grid",
-          "library": "lucide",
-          "fill": "$color.text-primary"
+          "type": "frame",
+          "id": "jJybS",
+          "x": 300,
+          "y": 0,
+          "name": "Sidebar/person session/macOS dark",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            0,
+            8,
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "D8pjOO",
+              "name": "Traffic lights",
+              "gap": 8,
+              "padding": [
+                16,
+                8,
+                18,
+                8
+              ],
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "WNl3H",
+                  "name": "Close",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "DlC9v",
+                  "name": "Minimise",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "rbiQs",
+                  "name": "Zoom",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "xxYMD",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "dyxp4",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "Y2wmRl",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "y014C",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "circle-user",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "pRdoA",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "im-contractor",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "b49FW",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "Yh7Of",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "cU940",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "1"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "rjYm0",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "ABqYQ",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "tAHDA",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings…"
+                }
+              }
+            }
+          ]
         },
         {
-          "type": "text",
-          "id": "HKMxZ",
-          "name": "Label",
-          "fill": "$color.text-primary",
-          "content": "Overview",
-          "fontFamily": "$font.family-preview",
-          "fontSize": "$font.body",
-          "fontWeight": "600"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "WSZVA",
-      "x": 720,
-      "y": 0,
-      "name": "Sidebar entry/Focus",
-      "reusable": true,
-      "width": 204,
-      "fill": "$color.row-current",
-      "cornerRadius": "$radius.control",
-      "stroke": "$color.focus-ring",
-      "strokeWidth": "$focus.width",
-      "strokeAlignment": "inner",
-      "gap": 8,
-      "padding": [
-        0,
-        12
-      ],
-      "alignItems": "center",
-      "children": [
-        {
-          "type": "icon",
-          "id": "hhJAZ",
-          "name": "Icon",
-          "width": 16,
-          "height": 16,
-          "icon": "layout-grid",
-          "library": "lucide",
-          "fill": "$color.text-primary"
+          "type": "frame",
+          "id": "QVYmB",
+          "x": 600,
+          "y": 0,
+          "name": "Sidebar/person session/Windows",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "tHrVo",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "M3bqtI",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "QIXIG",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Z98Ao",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "circle-user",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "z65F7",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "im-contractor",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "VVEw8",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "aBCDN",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "afIwM",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "1"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "WUDmJ",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "qrL1P",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "fT7Ry",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings"
+                }
+              }
+            }
+          ]
         },
         {
-          "type": "text",
-          "id": "aAz56",
-          "name": "Label",
-          "fill": "$color.text-primary",
-          "content": "Overview",
-          "fontFamily": "$font.family-preview",
-          "fontSize": "$font.body",
-          "fontWeight": "normal"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "tOYkl",
-      "x": 0,
-      "y": 120,
-      "name": "Sidebar states macos light",
-      "theme": {
-        "os": "macos",
-        "mode": "light"
-      },
-      "width": 240,
-      "fill": "$color.sidebar-tint",
-      "layout": "vertical",
-      "gap": 8,
-      "padding": 8,
-      "children": [
-        {
-          "id": "yjHTR",
-          "type": "ref",
-          "ref": "HB5Pz",
-          "name": "Entry Rest"
+          "type": "frame",
+          "id": "O2FZ0",
+          "x": 900,
+          "y": 0,
+          "name": "Sidebar/person session/Windows dark",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "So5Mx",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "tRNMX",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "vrvjO",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "kezN8",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "circle-user",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "r2ZmYx",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "im-contractor",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "AFC7B",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "ADgSi",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "UG7dU",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "1"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "H1tcK",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "fL8ib",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "tQdiq",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "eRNGc",
-          "type": "ref",
-          "ref": "XwPc4",
-          "name": "Entry Hover"
+          "type": "frame",
+          "id": "xcFDo",
+          "x": 0,
+          "y": 640,
+          "name": "Sidebar/certificate session/macOS",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            0,
+            8,
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "JoMBf",
+              "name": "Traffic lights",
+              "gap": 8,
+              "padding": [
+                16,
+                8,
+                18,
+                8
+              ],
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "iRF67",
+                  "name": "Close",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "sCNA8",
+                  "name": "Minimise",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "zYHQb",
+                  "name": "Zoom",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "D3E3yD",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "HrYCc",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "GuunZ",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "mU4xp",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "badge-check",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "lPAOc",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "3F:A2:9C:01",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "HpiS6",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "DrPhO",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "z9GZ65",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "N496B",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "yFuTN",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "u2VaV",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings…"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "v5U77",
-          "type": "ref",
-          "ref": "mLIXr",
-          "name": "Entry Current"
+          "type": "frame",
+          "id": "d1y7mx",
+          "x": 300,
+          "y": 640,
+          "name": "Sidebar/certificate session/macOS dark",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            0,
+            8,
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "BI3In",
+              "name": "Traffic lights",
+              "gap": 8,
+              "padding": [
+                16,
+                8,
+                18,
+                8
+              ],
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "bpZog",
+                  "name": "Close",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "gf2P0",
+                  "name": "Minimise",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "T4Q68b",
+                  "name": "Zoom",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Gbhu5",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Hx3EQ",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "UwOkU",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "e02vf",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "badge-check",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "XBTmx",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "3F:A2:9C:01",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "X8hwD",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "wjfTw",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "JUufX",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "e9j3NK",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "AptEP",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "CmtEE",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings…"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "QsQe0",
-          "type": "ref",
-          "ref": "WSZVA",
-          "name": "Entry Focus"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "e8LM0Y",
-      "x": 260,
-      "y": 120,
-      "name": "Sidebar states macos dark",
-      "theme": {
-        "os": "macos",
-        "mode": "dark"
-      },
-      "width": 240,
-      "fill": "$color.sidebar-tint",
-      "layout": "vertical",
-      "gap": 8,
-      "padding": 8,
-      "children": [
-        {
-          "id": "P8GP0",
-          "type": "ref",
-          "ref": "HB5Pz",
-          "name": "Entry Rest"
+          "type": "frame",
+          "id": "j9C3d",
+          "x": 600,
+          "y": 640,
+          "name": "Sidebar/certificate session/Windows",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "WlsBJ",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "O9b0Jr",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "X6egw",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "btQQ2",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "badge-check",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "vcODi",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "3F:A2:9C:01",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "wGE5L",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "LRaZZ",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "a1xJuU",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "hHk3O",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "NFNOb",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "zQ5jL",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "orchB",
-          "type": "ref",
-          "ref": "XwPc4",
-          "name": "Entry Hover"
+          "type": "frame",
+          "id": "Dk6q0",
+          "x": 900,
+          "y": 640,
+          "name": "Sidebar/certificate session/Windows dark",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "YzPwn",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "IQTSk",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                },
+                {
+                  "type": "frame",
+                  "id": "n8eP1A",
+                  "name": "Account line",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "jQJ4K",
+                      "name": "Account icon",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "badge-check",
+                      "library": "lucide",
+                      "fill": "$color.text-secondary"
+                    },
+                    {
+                      "type": "text",
+                      "id": "E6pSq",
+                      "name": "Account name",
+                      "fill": "$color.text-secondary",
+                      "content": "3F:A2:9C:01",
+                      "fontFamily": "$font.family-preview",
+                      "fontSize": "$font.body",
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "F7Q6Pz",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "tqKUy",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "UepiW",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "oNlMp",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "vkO34",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "CPiPv",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "c28lYz",
-          "type": "ref",
-          "ref": "mLIXr",
-          "name": "Entry Current"
+          "type": "frame",
+          "id": "ZmdZ8",
+          "x": 0,
+          "y": 1280,
+          "name": "Sidebar/signed out/macOS",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            0,
+            8,
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "E7koY",
+              "name": "Traffic lights",
+              "gap": 8,
+              "padding": [
+                16,
+                8,
+                18,
+                8
+              ],
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "SHkbs",
+                  "name": "Close",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "JK2OI",
+                  "name": "Minimise",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "r0jewt",
+                  "name": "Zoom",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "hAAvf",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "e7SDm",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                }
+              ]
+            },
+            {
+              "id": "RYdSj",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "iFtax",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "Z8bP50",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "hnWGR",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "xhSXb",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "oJs7w",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings…"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "MOwid",
-          "type": "ref",
-          "ref": "WSZVA",
-          "name": "Entry Focus"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "C79vCu",
-      "x": 520,
-      "y": 120,
-      "name": "Sidebar states windows light",
-      "theme": {
-        "os": "windows",
-        "mode": "light"
-      },
-      "width": 240,
-      "fill": "$color.sidebar-tint",
-      "layout": "vertical",
-      "gap": 8,
-      "padding": 8,
-      "children": [
-        {
-          "id": "i56shD",
-          "type": "ref",
-          "ref": "HB5Pz",
-          "name": "Entry Rest"
+          "type": "frame",
+          "id": "MMk3G",
+          "x": 300,
+          "y": 1280,
+          "name": "Sidebar/signed out/macOS dark",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            0,
+            8,
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "wXyLX",
+              "name": "Traffic lights",
+              "gap": 8,
+              "padding": [
+                16,
+                8,
+                18,
+                8
+              ],
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "ngpNh",
+                  "name": "Close",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "qrbkH",
+                  "name": "Minimise",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "NeZ1w",
+                  "name": "Zoom",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "NqdVO",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "U3bvN7",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                }
+              ]
+            },
+            {
+              "id": "S0I5p",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "w5vQZB",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "onGp7",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "xyaVx",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "kp24e",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "LCRNF",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings…"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "XDAq9",
-          "type": "ref",
-          "ref": "XwPc4",
-          "name": "Entry Hover"
+          "type": "frame",
+          "id": "HskoZ",
+          "x": 600,
+          "y": 1280,
+          "name": "Sidebar/signed out/Windows",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "ihFP1",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "NoqVF",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                }
+              ]
+            },
+            {
+              "id": "Xgzjb",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "LqHSr",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "Tpkqz",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "FtWho",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "OuRC5",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "FHJ7s",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "RD3sj",
-          "type": "ref",
-          "ref": "mLIXr",
-          "name": "Entry Current"
+          "type": "frame",
+          "id": "Ybbq1",
+          "x": 900,
+          "y": 1280,
+          "name": "Sidebar/signed out/Windows dark",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          },
+          "clip": true,
+          "width": 220,
+          "height": 560,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 2,
+          "padding": [
+            10,
+            8
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "B4YrYg",
+              "name": "App header",
+              "layout": "vertical",
+              "gap": 2,
+              "padding": [
+                0,
+                10,
+                14,
+                10
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "jSwiT",
+                  "name": "App label",
+                  "fill": "$color.text-tertiary",
+                  "content": "IDENTITY MANAGER",
+                  "fontFamily": "$font.family-preview",
+                  "fontSize": "$font.caption",
+                  "fontWeight": "600",
+                  "letterSpacing": 0.6
+                }
+              ]
+            },
+            {
+              "id": "fLnAV",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "id": "Kbyjb",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Certificates",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "file-badge"
+                },
+                "z9nI0": {
+                  "content": "Certificates"
+                }
+              }
+            },
+            {
+              "id": "A7UHA",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "VhsOs",
+              "name": "Sidebar spacer",
+              "width": "fill_container",
+              "height": "fill_container"
+            },
+            {
+              "type": "rectangle",
+              "id": "ImUt1",
+              "name": "Sidebar divider",
+              "fill": "$color.separator",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "id": "wQDi6",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Settings",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "settings"
+                },
+                "z9nI0": {
+                  "content": "Settings"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "T9ZRti",
-          "type": "ref",
-          "ref": "WSZVA",
-          "name": "Entry Focus"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "D7xpM",
-      "x": 0,
-      "y": 320,
-      "name": "Sidebar states windows dark",
-      "theme": {
-        "os": "windows",
-        "mode": "dark"
-      },
-      "width": 240,
-      "fill": "$color.sidebar-tint",
-      "layout": "vertical",
-      "gap": 8,
-      "padding": 8,
-      "children": [
-        {
-          "id": "J8fZO",
-          "type": "ref",
-          "ref": "HB5Pz",
-          "name": "Entry Rest"
+          "type": "frame",
+          "id": "IJWit",
+          "x": 0,
+          "y": 1920,
+          "name": "Sidebar/item states/macOS",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          },
+          "width": 240,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "bcqv2",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Rest",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "SC3BW",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "se45A",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Hover",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "pdVb9",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "fill": "$color.row-hover",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "CSIOr",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Current",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "vDysC",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "yQJao",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Focus",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "u14Dt",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "stroke": "$color.focus-ring",
+              "strokeWidth": 3,
+              "strokeAlignment": "outer",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "x6oh6",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "With count",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "RwptX",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "2"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "bRvGv",
-          "type": "ref",
-          "ref": "XwPc4",
-          "name": "Entry Hover"
+          "type": "frame",
+          "id": "VOtMh",
+          "x": 300,
+          "y": 1920,
+          "name": "Sidebar/item states/macOS dark",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          },
+          "width": 240,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "EN9gg",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Rest",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "PV2R7",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "ozkop",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Hover",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "sqzpV",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "fill": "$color.row-hover",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "cSQ06",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Current",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "WwKJv",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "r9XpL",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Focus",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "O0Xn08",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "stroke": "$color.focus-ring",
+              "strokeWidth": 3,
+              "strokeAlignment": "outer",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "PrT0R",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "With count",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "Yq0Zv",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 28,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "2"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "XbFdC",
-          "type": "ref",
-          "ref": "mLIXr",
-          "name": "Entry Current"
+          "type": "frame",
+          "id": "fRJfl",
+          "x": 600,
+          "y": 1920,
+          "name": "Sidebar/item states/Windows",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          },
+          "width": 240,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "ZlDyS",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Rest",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "DxaDp",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "D4ttO9",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Hover",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "chfmJ",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "fill": "$color.row-hover",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "W6rDE",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Current",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "O2EAab",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "D8Klm5",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Focus",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "HD3AU",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "stroke": "$color.focus-ring",
+              "strokeWidth": 2,
+              "strokeAlignment": "outer",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "h3IWji",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "With count",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "M0DGd",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "2"
+                }
+              }
+            }
+          ]
         },
         {
-          "id": "JPZb6",
-          "type": "ref",
-          "ref": "WSZVA",
-          "name": "Entry Focus"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "I4HMD7",
-      "x": 260,
-      "y": 320,
-      "name": "Sidebar states linux light",
-      "theme": {
-        "os": "linux",
-        "mode": "light"
-      },
-      "width": 240,
-      "fill": "$color.sidebar-tint",
-      "layout": "vertical",
-      "gap": 8,
-      "padding": 8,
-      "children": [
-        {
-          "id": "v3R97S",
-          "type": "ref",
-          "ref": "HB5Pz",
-          "name": "Entry Rest"
-        },
-        {
-          "id": "Auv71",
-          "type": "ref",
-          "ref": "XwPc4",
-          "name": "Entry Hover"
-        },
-        {
-          "id": "S5qpY",
-          "type": "ref",
-          "ref": "mLIXr",
-          "name": "Entry Current"
-        },
-        {
-          "id": "FiO2l",
-          "type": "ref",
-          "ref": "WSZVA",
-          "name": "Entry Focus"
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "ZJ9FA",
-      "x": 520,
-      "y": 320,
-      "name": "Sidebar states linux dark",
-      "theme": {
-        "os": "linux",
-        "mode": "dark"
-      },
-      "width": 240,
-      "fill": "$color.sidebar-tint",
-      "layout": "vertical",
-      "gap": 8,
-      "padding": 8,
-      "children": [
-        {
-          "id": "kqtVE",
-          "type": "ref",
-          "ref": "HB5Pz",
-          "name": "Entry Rest"
-        },
-        {
-          "id": "V4XqbX",
-          "type": "ref",
-          "ref": "XwPc4",
-          "name": "Entry Hover"
-        },
-        {
-          "id": "YDWeX",
-          "type": "ref",
-          "ref": "mLIXr",
-          "name": "Entry Current"
-        },
-        {
-          "id": "l5joD",
-          "type": "ref",
-          "ref": "WSZVA",
-          "name": "Entry Focus"
+          "type": "frame",
+          "id": "dDm3F",
+          "x": 900,
+          "y": 1920,
+          "name": "Sidebar/item states/Windows dark",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          },
+          "width": 240,
+          "fill": "$color.sidebar",
+          "cornerRadius": "$radius.window",
+          "stroke": "$color.panel-edge",
+          "strokeWidth": 1,
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "joeFQ",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Rest",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "vmUJB",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "EmV4R",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Hover",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "PRLyL",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "fill": "$color.row-hover",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "m65DQ",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Current",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "dCDLx",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "current"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "MXhl7": {
+                  "icon": "layout-grid"
+                },
+                "Ys1gu": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "XuPqi",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "Focus",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "G0qHna",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Overview",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "stroke": "$color.focus-ring",
+              "strokeWidth": 2,
+              "strokeAlignment": "outer",
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "layout-grid"
+                },
+                "z9nI0": {
+                  "content": "Overview"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "AF2x8",
+              "name": "State label",
+              "fill": "$color.text-tertiary",
+              "content": "With count",
+              "fontFamily": "$font.family-preview",
+              "fontSize": "$font.caption",
+              "fontWeight": "600"
+            },
+            {
+              "id": "c1JO5",
+              "type": "ref",
+              "ref": "lBvPL",
+              "name": "Nav Requests",
+              "variant": {
+                "state": "default"
+              },
+              "width": "fill_container",
+              "height": 36,
+              "descendants": {
+                "ZmtZO": {
+                  "icon": "inbox"
+                },
+                "z9nI0": {
+                  "content": "Requests"
+                },
+                "vdFp0": {
+                  "enabled": true
+                },
+                "eciOz": {
+                  "content": "2"
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -547,20 +4639,6 @@
           "value": "#202020CC",
           "theme": {
             "os": "windows",
-            "mode": "dark"
-          }
-        },
-        {
-          "value": "#EBEBED",
-          "theme": {
-            "os": "linux",
-            "mode": "light"
-          }
-        },
-        {
-          "value": "#2E2E32",
-          "theme": {
-            "os": "linux",
             "mode": "dark"
           }
         }
@@ -1064,20 +5142,6 @@
           "value": "#6CCB5F",
           "theme": {
             "os": "windows",
-            "mode": "dark"
-          }
-        },
-        {
-          "value": "#136C3B",
-          "theme": {
-            "os": "linux",
-            "mode": "light"
-          }
-        },
-        {
-          "value": "#57E389",
-          "theme": {
-            "os": "linux",
             "mode": "dark"
           }
         }
@@ -1768,6 +5832,940 @@
     "tray.width": {
       "type": "number",
       "value": 340
+    },
+    "color.status-attention-text": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#C93400",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FF9F0A",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#9D5D00",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FCE100",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#855D00",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#F8E45C",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.card": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#1E1E1E",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#F1F1F1",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#343434",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#EBEBED",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#2E2E32",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.button": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F2F2F2",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#2F2F2F",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#F1F1F1",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#333333",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#DCDCDC",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#3D3D40",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.button-edge": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#D9D9D9",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#444444",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#E0E0E0",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#3A3A3A",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#00000000",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.panel": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F6F6F8",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#262628",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#2D2D2D",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#2A2A2E",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.panel-edge": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#0000000D",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FFFFFF0F",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#0000000F",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FFFFFF12",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#0000001A",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FFFFFF14",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.accent-tint": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#007AFF1C",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#0A84FF2E",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#005FB81C",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#60CDFF2E",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#3584E41C",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#3584E42E",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.status-fine-tint": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#1A74311C",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#30D15826",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#0D720D1C",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#6CCB5F26",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.status-attention-tint": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FF950024",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FF9F0A26",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#9D5D0024",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FCE10026",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#E5A50A24",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#F8E45C26",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.status-wait-tint": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#8E8E931C",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#98989D26",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#5F5F5F1C",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#9D9D9D26",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#77767B1C",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#9A999626",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "color.status-bad-tint": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#C8101C1C",
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FF827926",
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#BD26191C",
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FF99A426",
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": "#B81A261C",
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#FF8A7526",
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "font.title2": {
+      "type": "number",
+      "value": [
+        {
+          "value": 17,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 17,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 20,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 20,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 18,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 18,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "font.weight-semibold": {
+      "type": "string",
+      "value": "600"
+    },
+    "size.tile": {
+      "type": "number",
+      "value": [
+        {
+          "value": 38,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 38,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 40,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 40,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 40,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 40,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "size.tile-large": {
+      "type": "number",
+      "value": [
+        {
+          "value": 52,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 52,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 56,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 56,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 56,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 56,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "radius.tile": {
+      "type": "number",
+      "value": [
+        {
+          "value": 10,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 10,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 6,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 6,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 10,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 10,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "radius.tile-large": {
+      "type": "number",
+      "value": [
+        {
+          "value": 13,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 13,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 13,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 13,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "radius.panel": {
+      "type": "number",
+      "value": [
+        {
+          "value": 10,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 10,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 12,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 12,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "radius.pill": {
+      "type": "number",
+      "value": 999
+    },
+    "size.dot": {
+      "type": "number",
+      "value": [
+        {
+          "value": 7,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 7,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "size.label-column": {
+      "type": "number",
+      "value": [
+        {
+          "value": 135,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 135,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 150,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 150,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 150,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 150,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "button.height": {
+      "type": "number",
+      "value": [
+        {
+          "value": 32,
+          "theme": {
+            "os": "macos",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 32,
+          "theme": {
+            "os": "macos",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 36,
+          "theme": {
+            "os": "windows",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 36,
+          "theme": {
+            "os": "windows",
+            "mode": "dark"
+          }
+        },
+        {
+          "value": 38,
+          "theme": {
+            "os": "linux",
+            "mode": "light"
+          }
+        },
+        {
+          "value": 38,
+          "theme": {
+            "os": "linux",
+            "mode": "dark"
+          }
+        }
+      ]
     }
   },
   "fileToken": "428105af-379a-440c-94d8-d82d6da550c2"
