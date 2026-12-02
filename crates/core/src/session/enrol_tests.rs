@@ -610,7 +610,7 @@ async fn enrolment_makes_the_key_type_policy_chooses() {
 }
 
 #[tokio::test]
-async fn without_a_key_type_in_policy_enrolment_makes_ec_p256() {
+async fn without_a_key_type_in_policy_enrolment_makes_rsa_2048() {
     let enrolling = Enrolling::new().await;
     enrolling.accepting(ISSUE, "c-1").await;
 
@@ -619,7 +619,7 @@ async fn without_a_key_type_in_policy_enrolment_makes_ec_p256() {
     assert_eq!(outcome.len(), 1);
     let key = enrolling.requests.all()[0].key.clone().unwrap();
     let opened = enrolling.keys.open(&key).unwrap().unwrap();
-    assert_eq!(opened.key_type(), KeyType::EcP256);
+    assert_eq!(opened.key_type(), KeyType::Rsa { bits: 2048 });
 }
 
 #[tokio::test]

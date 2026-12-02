@@ -324,9 +324,14 @@ pub async fn sign_out<R: Runtime>(app: AppHandle<R>) -> Result<SessionView, Stri
 pub async fn unlock<R: Runtime>(app: AppHandle<R>) -> Result<SessionView, String> {
     let guard = state(&app).guard.clone();
     let view = guard.unlock().await?;
-    let ilm = ilm(&app);
-    tauri::async_runtime::spawn(async move { keep_alive::refresh(&*ilm, Trigger::Start).await });
+    check_after_unlock(&app);
     Ok(view)
+}
+
+/// Asks ILM whether the sign-in still holds, as the start does when the application is unlocked.
+pub(crate) fn check_after_unlock<R: Runtime>(app: &AppHandle<R>) {
+    let ilm = ilm(app);
+    tauri::async_runtime::spawn(async move { keep_alive::refresh(&*ilm, Trigger::Start).await });
 }
 
 /// Shows the main window and repeats the sign-in that ended on its own. The new state reaches the windows as
@@ -1292,11 +1297,13 @@ pub(crate) mod tests {
         }
     }
 
-    /// The certificates of this computer, as the check that follows an unlock reads them again.
-    struct Certificates(Vec<LocalCertificate>);
+    /// The certificates of this computer, as the check that follows an unlock reads them again, and how often
+    /// a check read them.
+    struct Certificates(Vec<LocalCertificate>, Arc<AtomicUsize>);
 
     impl IdentityStore for Certificates {
         fn certificates(&self) -> Result<Vec<LocalCertificate>, StoreUnreadable> {
+            self.1.fetch_add(1, Ordering::SeqCst);
             Ok(self.0.clone())
         }
 
@@ -1308,11 +1315,16 @@ pub(crate) mod tests {
     /// A saved sign-in whose ILM cannot be reached, with its saved answer, and `certificates` on this computer:
     /// the summary is built from them. The application starts locked.
     fn offline(certificates: Vec<LocalCertificate>) -> Fixture {
+        offline_counted(certificates, Arc::default())
+    }
+
+    /// As `offline`, with `reads` counting the checks that read the certificates.
+    fn offline_counted(certificates: Vec<LocalCertificate>, reads: Arc<AtomicUsize>) -> Fixture {
         let address = IlmUrl::parse("ilm.invalid").unwrap();
         let fixture = fixture_with(
             Mode::SelfCheck,
             Some(&address),
-            Arc::new(Certificates(certificates)),
+            Arc::new(Certificates(certificates, reads)),
         );
         tauri::async_runtime::block_on(async {
             fixture.app.state::<SignIn>().session.start().await;
@@ -1322,9 +1334,56 @@ pub(crate) mod tests {
         fixture
     }
 
+    /// Unlocks, and waits until the check that follows the unlock has built the summary.
     fn confirm_unlock(fixture: &Fixture) {
         fixture.prompt.queue(Confirmation::Confirmed);
         fixture.call("unlock", serde_json::json!({})).unwrap();
+        let ilm = ilm(fixture.app.handle());
+        wait_until(|| ilm.inventory().summary().is_some());
+    }
+
+    fn wait_until(done: impl Fn() -> bool) {
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while !done() && std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn a_locked_start_leaves_the_check_of_ilm_to_the_unlock() {
+        let lines = capture_logs();
+        let reads = Arc::new(AtomicUsize::new(0));
+        let fixture = offline_counted(vec![sample("Ada", 1, 20)], reads.clone());
+
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+        assert!(
+            lines
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|line| line == "the check at start waits for the unlock")
+        );
+
+        confirm_unlock(&fixture);
+        wait_until(|| reads.load(Ordering::SeqCst) == 1);
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+
+        tauri::async_runtime::block_on(ilm(fixture.app.handle()).start());
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn an_unlock_by_the_settings_runs_the_check_of_ilm_the_start_left() {
+        let reads = Arc::new(AtomicUsize::new(0));
+        let fixture = offline_counted(vec![sample("Ada", 1, 20)], reads.clone());
+        assert_eq!(reads.load(Ordering::SeqCst), 0);
+
+        fixture.prompt.set_availability(Availability::Unsupported);
+        fixture.call("settings", serde_json::json!({})).unwrap();
+
+        assert!(!fixture.guard().is_locked());
+        wait_until(|| reads.load(Ordering::SeqCst) == 1);
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
     }
 
     fn told(fixture: &Fixture) -> Vec<(String, String)> {

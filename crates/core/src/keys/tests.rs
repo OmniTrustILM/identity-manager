@@ -474,9 +474,20 @@ fn every_key_type_has_a_stable_name_that_reads_back() {
 }
 
 #[test]
-fn the_preferred_key_type_is_ec_p256_when_the_storage_offers_it() {
+fn the_preferred_key_type_is_rsa_2048_when_the_storage_offers_it() {
     let offer = offering(&[
+        KeyType::EcP256,
+        KeyType::EcP384,
         KeyType::Rsa { bits: 2048 },
+    ]);
+
+    assert_eq!(preferred(&offer, None), Some(KeyType::Rsa { bits: 2048 }));
+}
+
+#[test]
+fn without_rsa_2048_the_preferred_key_type_is_ec_p256_when_the_storage_offers_it() {
+    let offer = offering(&[
+        KeyType::Rsa { bits: 3072 },
         KeyType::EcP384,
         KeyType::EcP256,
     ]);
@@ -485,7 +496,7 @@ fn the_preferred_key_type_is_ec_p256_when_the_storage_offers_it() {
 }
 
 #[test]
-fn without_ec_p256_the_preferred_key_type_is_the_first_offered() {
+fn without_rsa_2048_and_ec_p256_the_preferred_key_type_is_the_first_offered() {
     let offer = offering(&[KeyType::Rsa { bits: 3072 }, KeyType::EcP384]);
 
     assert_eq!(preferred(&offer, None), Some(KeyType::Rsa { bits: 3072 }));

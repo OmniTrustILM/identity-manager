@@ -119,8 +119,8 @@ The steps are:
 | Linux    | None. There is no key storage on Linux, so "Request certificate" is not shown there.                                                     |
 
 The key type list shows the types the chosen storage supports. The type your organization sets with the
-`DefaultKeyType` policy key is preselected when the storage offers it; otherwise EC P-256 is preselected when it is
-offered.
+`DefaultKeyType` policy key is preselected when the storage offers it; otherwise RSA 2048 is preselected when it is
+offered, else EC P-256 when it is offered, else the first type.
 
 Your organization can limit the storages and set the recommended one, which is preselected and marked
 "Recommended", with the `KeyStorages` and `DefaultKeyStorage` policy keys, see [policy.md](policy.md). When the policy

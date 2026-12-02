@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Closes a running Identity Manager before an uninstall or an upgrade replaces its files. The app only hides its
-  windows on the close message, so the process is ended once the wait after that message is over.
+  windows on the close message, so the process is ended once the wait after that message is over. The close runs
+  before RemoveFiles, not at its default place before InstallFiles, which in an uninstall comes after the files and
+  the program folder are removed: a running app would keep the folder from being removed.
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
   <Fragment>
     <util:CloseApplication Id="CloseIdentityManager" Target="identity-manager.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no">REMOVE="ALL" OR WIX_UPGRADE_DETECTED</util:CloseApplication>
+    <InstallExecuteSequence>
+      <Custom Action="WixCloseApplications" Before="RemoveFiles"><![CDATA[VersionNT > 400]]></Custom>
+    </InstallExecuteSequence>
     <ComponentGroup Id="CloseApplication" />
   </Fragment>
 </Wix>
