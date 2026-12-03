@@ -242,7 +242,7 @@ function Choice({
                             className={`${choiceRow} items-center gap-s3 text-left hover:bg-row-hover`}
                         >
                             <IconTile icon={provider.id === certificateId ? CertificateIcon : SignInKeyIcon} tone="accent" size="small" />
-                            <span className="min-w-0 flex-1 truncate font-semibold text-primary">{provider.name}</span>
+                            <span className="min-w-0 flex-1 break-words font-semibold text-primary">{provider.name}</span>
                             <NextIcon aria-hidden className="size-icon shrink-0 text-tertiary" />
                         </button>
                     ))}
