@@ -77,12 +77,17 @@ export const locationIcon = (location: LocalCertificateView['location']): Icon =
 
 /** Text that may break after a separator but not inside a word, so that serials and names wrap where they are read. */
 export function breakable(text: string): ReactNode {
-    return text.split(/(?<=[:,_\-=/])/).map((part, index) => (
-        <Fragment key={index}>
-            {index > 0 && <wbr />}
-            {part}
-        </Fragment>
-    ));
+    let offset = 0;
+    return text.split(/(?<=[:,_\-=/])/).map((part) => {
+        const start = offset;
+        offset += part.length;
+        return (
+            <Fragment key={start}>
+                {start > 0 && <wbr />}
+                {part}
+            </Fragment>
+        );
+    });
 }
 
 export function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {

@@ -112,6 +112,12 @@ function Stepper({ step, steps }: Readonly<{ step: Step; steps: Step[] }>) {
             {steps.map((name, index) => {
                 const done = index < at;
                 const current = index === at;
+                let label = 'text-secondary';
+                if (current) {
+                    label = 'font-semibold text-primary';
+                } else if (done) {
+                    label = 'text-primary';
+                }
                 return (
                     <li key={name} aria-current={current ? 'step' : undefined} className="flex flex-1 items-center gap-s2 last:flex-none">
                         <span
@@ -120,7 +126,7 @@ function Stepper({ step, steps }: Readonly<{ step: Step; steps: Step[] }>) {
                         >
                             {done ? <CheckIcon className="size-icon-small" /> : index + 1}
                         </span>
-                        <span className={`text-body ${current ? 'font-semibold text-primary' : done ? 'text-primary' : 'text-secondary'}`}>
+                        <span className={`text-body ${label}`}>
                             {strings.requestStepNames[stepOrder.indexOf(name)]}
                             {done && <span className="sr-only">{`, ${strings.stepDone}`}</span>}
                         </span>

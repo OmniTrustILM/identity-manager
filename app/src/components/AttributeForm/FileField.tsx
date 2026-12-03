@@ -28,6 +28,12 @@ function readBase64(file: File): Promise<string> {
     });
 }
 
+const faultText: Record<'tooLarge' | 'empty' | 'unreadable', () => string> = {
+    tooLarge: () => strings.attributeProblem({ kind: 'fileTooLarge', max: maxBytes }, 'file'),
+    empty: () => strings.fileEmpty,
+    unreadable: () => strings.fileUnreadable,
+};
+
 /** A file, read in the web view as base64 and shown by its name and size. */
 export function FileField({ field, value, options, problem, disabled, changedAt, onChange, onTouch, onBusy }: Readonly<FieldProps>) {
     const ids = useFieldIds(field, problem);
@@ -46,14 +52,7 @@ export function FileField({ field, value, options, problem, disabled, changedAt,
         [],
     );
     const fault = local?.at === changedAt() ? local.fault : null;
-    let shown = problem;
-    if (fault === 'tooLarge') {
-        shown = strings.attributeProblem({ kind: 'fileTooLarge', max: maxBytes }, 'file');
-    } else if (fault === 'empty') {
-        shown = strings.fileEmpty;
-    } else if (fault === 'unreadable') {
-        shown = strings.fileUnreadable;
-    }
+    const shown = fault ? faultText[fault]() : problem;
     const file = value?.kind === 'file' ? value.value : null;
     if (field.readOnly) {
         return <ReadOnlyField field={field} text={readable(field, value, options)} />;
