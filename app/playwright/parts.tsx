@@ -8,7 +8,7 @@ import { StatusDot } from '../src/components/StatusDot/StatusDot';
 import { StatusPill } from '../src/components/StatusPill/StatusPill';
 import { tones } from '../src/components/tone';
 import { ManagedIcon } from '../src/design-system/icons';
-import { issuer, longName, longTitle, unbroken } from './design';
+import { issuer, longName, longTitle, unbroken } from './samples';
 
 export function IconTileStory() {
     return (

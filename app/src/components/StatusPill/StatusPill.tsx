@@ -9,7 +9,7 @@ interface StatusPillProps {
 export function StatusPill({ tone, children }: Readonly<StatusPillProps>) {
     return (
         <span
-            className={`inline-flex items-center whitespace-nowrap rounded-pill px-s2 py-s0 text-caption font-semibold ${tint[tone]} ${pillColour[tone]}`}
+            className={`inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap rounded-pill px-s2 py-s0 text-caption font-semibold ${tint[tone]} ${pillColour[tone]}`}
         >
             {children}
         </span>

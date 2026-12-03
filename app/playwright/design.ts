@@ -25,11 +25,6 @@ export async function shoot(page: Page, part: string, { os, scheme }: Look) {
 export const style = (locator: Locator, property: string) =>
     locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
-export const longName = 'im-contractor-with-a-name-that-keeps-going-and-going-until-it-no-longer-fits-in-the-list-at-all';
-export const longTitle = 'im-contractor-with-a-title-that-is-long-enough-to-have-to-wrap-onto-a-second-line';
-export const issuer = 'CN=DemoClientSubCA_2307RSA, O=3Key Company s.r.o.';
-export const unbroken = 'F'.repeat(120);
-
 /**
  * Whether a dialog sits inside the viewport and none of its buttons or fields sticks out of it: across always, and
  * from top to bottom unless the control is in a part of the dialog that scrolls.
@@ -57,3 +52,5 @@ export async function fits(page: Page, dialog: Locator) {
         return { clipped, inViewport };
     });
 }
+
+export { issuer, longName, longTitle, unbroken } from './samples';
