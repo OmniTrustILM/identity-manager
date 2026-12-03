@@ -15,10 +15,7 @@ export function SwitchField({ field, value, problem, disabled, onChange, onTouch
     const on = value?.kind === 'bool' && value.value;
     return (
         <FieldFrame field={field} ids={ids} problem={problem}>
-            <div className="flex items-center justify-between gap-s3">
-                <span aria-hidden className="text-body text-secondary in-data-[os=windows]:hidden">
-                    {on ? strings.switchOn : strings.switchOff}
-                </span>
+            <div className="flex items-center gap-s3">
                 <Switch
                     {...ids.control}
                     checked={on}
@@ -28,6 +25,9 @@ export function SwitchField({ field, value, problem, disabled, onChange, onTouch
                         onTouch();
                     }}
                 />
+                <span aria-hidden className="text-body text-primary in-data-[os=windows]:hidden">
+                    {on ? strings.switchOn : strings.switchOff}
+                </span>
             </div>
         </FieldFrame>
     );
@@ -159,13 +159,10 @@ export function MultiSelectField({ field, value, options, problem, disabled, onC
     const toggle = (key: string, on: boolean) =>
         set(on ? [...items, { kind: 'option', value: key }] : items.filter((item) => item.kind !== 'option' || item.value !== key));
     const box = 'flex items-center gap-s2 text-body text-primary';
-    const check = 'size-icon shrink-0 accent-accent';
+    const check = 'size-icon shrink-0 accent-accent group-aria-invalid:ring-1 group-aria-invalid:ring-bad disabled:opacity-disabled';
     return (
         <FieldFrame field={field} ids={ids} problem={problem} group>
-            <div
-                aria-invalid={problem ? true : undefined}
-                className="flex flex-col gap-s2 rounded-control border border-input-edge bg-input p-s2 aria-invalid:border-bad"
-            >
+            <div aria-invalid={problem ? true : undefined} className="group flex flex-col gap-s1">
                 {options.map((option) => (
                     <label key={option.key} className={box}>
                         <input
@@ -215,8 +212,8 @@ export function MultiSelectField({ field, value, options, problem, disabled, onC
 export function InfoField({ field }: Readonly<FieldProps>) {
     return (
         <div className="flex flex-col gap-s1">
-            <span className="text-caption font-semibold text-secondary">{field.label}</span>
-            <p className="whitespace-pre-wrap text-body text-primary">{textOf(field.value ?? undefined)}</p>
+            <span className="text-caption text-secondary">{field.label}</span>
+            <p className="whitespace-pre-wrap text-body text-secondary">{textOf(field.value ?? undefined)}</p>
         </div>
     );
 }

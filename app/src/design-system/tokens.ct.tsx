@@ -38,6 +38,14 @@ const perSystemTokens = [
     'control-height',
     'focus-width',
     'focus-offset',
+    'font-size-title2',
+    'size-tile',
+    'size-tile-large',
+    'radius-tile',
+    'radius-tile-large',
+    'radius-panel',
+    'size-dot',
+    'size-label-column',
     ...[
         'surface',
         'sidebar',
@@ -57,8 +65,24 @@ const perSystemTokens = [
         'status-attention-text',
         'status-wait',
         'status-bad',
+        'panel',
+        'panel-edge',
+        'accent-tint',
+        'status-fine-tint',
+        'status-attention-tint',
+        'status-wait-tint',
+        'status-bad-tint',
+        'pill-accent',
+        'pill-fine',
+        'pill-attention',
+        'pill-wait',
+        'pill-bad',
     ].map((name) => `color-${name}`),
 ].map((name) => `--im-${name}`);
+
+const globalTokens = ['space-0', 'radius-pill', 'font-weight-semibold', 'size-tile-icon', 'size-tile-icon-large', 'icon-size-small'].map(
+    (name) => `--im-${name}`,
+);
 
 const systems = Object.keys(expected) as Os[];
 const schemes: Scheme[] = ['light', 'dark'];
@@ -146,13 +170,73 @@ for (const os of systems) {
 
             const missing = await page.evaluate(
                 (names) => names.filter((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() === ''),
-                perSystemTokens,
+                [...perSystemTokens, ...globalTokens],
             );
 
             expect(missing).toEqual([]);
         });
     }
 }
+
+// Runs in the page. Each background is a stack of colour tokens laid over one another;
+// the lowest layer is opaque, so the stack composites to a solid colour. Returns the worst ratio per text token.
+type ContrastPair = { text: string; backgrounds: string[][] };
+
+function worstContrast(pairs: ContrastPair[]): Record<string, number> {
+    const root = getComputedStyle(document.documentElement);
+    const read = (name: string) => {
+        const probe = document.createElement('i');
+        probe.style.color = root.getPropertyValue(`--im-color-${name}`);
+        document.body.append(probe);
+        const [r = 0, g = 0, b = 0, a = 1] = (getComputedStyle(probe).color.match(/[\d.]+/g) ?? []).map(Number);
+        probe.remove();
+        return { rgb: [r, g, b], a };
+    };
+    const luminance = (rgb: number[]) => {
+        const [r = 0, g = 0, b = 0] = rgb.map((value) => {
+            const channel = value / 255;
+            return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const composite = (layers: string[]) =>
+        layers.reduce<number[]>(
+            (below, name) => {
+                const { rgb, a } = read(name);
+                return rgb.map((value, index) => value * a + (below[index] ?? 0) * (1 - a));
+            },
+            [0, 0, 0],
+        );
+    const ratios: Record<string, number> = {};
+    for (const { text, backgrounds } of pairs) {
+        const foreground = luminance(read(text).rgb);
+        ratios[text] = Math.min(
+            ...backgrounds.map((layers) => {
+                const background = luminance(composite(layers));
+                return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+            }),
+        );
+    }
+    return ratios;
+}
+
+const grounds = ['surface', 'card', 'panel'];
+const tints = ['accent-tint', 'status-fine-tint', 'status-attention-tint', 'status-wait-tint', 'status-bad-tint'];
+const pills = [
+    ['pill-accent', 'accent-tint'],
+    ['pill-fine', 'status-fine-tint'],
+    ['pill-attention', 'status-attention-tint'],
+    ['pill-wait', 'status-wait-tint'],
+    ['pill-bad', 'status-bad-tint'],
+] as const;
+
+const contrastPairs: ContrastPair[] = [
+    {
+        text: 'text-primary',
+        backgrounds: [...grounds.map((ground) => [ground]), ...grounds.flatMap((ground) => tints.map((tint) => [ground, tint]))],
+    },
+    ...pills.map(([text, tint]) => ({ text, backgrounds: grounds.map((ground) => [ground, tint]) })),
+];
 
 for (const os of systems) {
     for (const scheme of schemes) {
@@ -163,43 +247,26 @@ for (const os of systems) {
             }, os);
             await mount(<div />);
 
-            const worst = await page.evaluate(() => {
-                const root = getComputedStyle(document.documentElement);
-                const read = (name: string) => {
-                    const probe = document.createElement('i');
-                    probe.style.color = root.getPropertyValue(`--im-color-${name}`);
-                    document.body.append(probe);
-                    const [r = 0, g = 0, b = 0, a = 1] = (getComputedStyle(probe).color.match(/[\d.]+/g) ?? []).map(Number);
-                    probe.remove();
-                    return { rgb: [r, g, b], a };
-                };
-                const luminance = (rgb: number[]) => {
-                    const [r = 0, g = 0, b = 0] = rgb.map((value) => {
-                        const channel = value / 255;
-                        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-                    });
-                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                };
-                const surface = read('surface').rgb;
-                const backgrounds = ['surface', 'row-hover', 'row-current'].map((name) => {
-                    const { rgb, a } = read(name);
-                    return rgb.map((value, index) => value * a + (surface[index] ?? 0) * (1 - a));
-                });
-                const ratios: Record<string, number> = {};
-                for (const name of ['status-fine', 'status-bad']) {
-                    const text = luminance(read(name).rgb);
-                    ratios[name] = Math.min(
-                        ...backgrounds.map((background) => {
-                            const other = luminance(background);
-                            return (Math.max(text, other) + 0.05) / (Math.min(text, other) + 0.05);
-                        }),
-                    );
-                }
-                return ratios;
-            });
+            const worst = await page.evaluate(worstContrast, [
+                { text: 'status-fine', backgrounds: [['surface'], ['surface', 'row-hover'], ['surface', 'row-current']] },
+                { text: 'status-bad', backgrounds: [['surface'], ['surface', 'row-hover'], ['surface', 'row-current']] },
+            ]);
 
             expect(worst['status-fine']).toBeGreaterThanOrEqual(4.5);
             expect(worst['status-bad']).toBeGreaterThanOrEqual(4.5);
+        });
+
+        test(`${os} ${scheme} primary text and pill labels keep 4.5:1 on cards, panels and tints`, async ({ page, mount }) => {
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.evaluate((system) => {
+                document.documentElement.dataset.os = system;
+            }, os);
+            await mount(<div />);
+
+            const worst = await page.evaluate(worstContrast, contrastPairs);
+
+            const low = Object.entries(worst).filter(([, ratio]) => ratio < 4.5);
+            expect(low).toEqual([]);
         });
     }
 }

@@ -7315,6 +7315,102 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "tWmiS",
+          "x": 2120,
+          "y": 0,
+          "name": "App icon",
+          "fill": "#E9E9EC",
+          "gap": 80,
+          "padding": 60,
+          "children": [
+            {
+              "type": "frame",
+              "id": "W1rzr",
+              "name": "App icon/macOS 1024",
+              "width": 1024,
+              "height": 1024,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "yaFFx",
+                  "x": 100,
+                  "y": 100,
+                  "name": "Tile",
+                  "width": 824,
+                  "height": 824,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 185,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#0000004D",
+                    "offset": {
+                      "x": 0,
+                      "y": 10
+                    },
+                    "blur": 20
+                  },
+                  "layout": "none",
+                  "children": [
+                    {
+                      "id": "jiDg6",
+                      "type": "ref",
+                      "ref": "WPTLT",
+                      "name": "Mark",
+                      "x": 137,
+                      "y": 137,
+                      "width": 550,
+                      "height": 550,
+                      "descendants": {
+                        "P9EPb": {
+                          "width": 550,
+                          "height": 550
+                        },
+                        "Qfgcf": {
+                          "width": 550,
+                          "height": 550
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "JPcan",
+              "name": "App icon/Windows 256",
+              "width": 256,
+              "height": 256,
+              "layout": "none",
+              "children": [
+                {
+                  "id": "U0Afc",
+                  "type": "ref",
+                  "ref": "WPTLT",
+                  "name": "Mark",
+                  "x": 8,
+                  "y": 8,
+                  "width": 240,
+                  "height": 240,
+                  "descendants": {
+                    "P9EPb": {
+                      "width": 240,
+                      "height": 240
+                    },
+                    "Qfgcf": {
+                      "width": 240,
+                      "height": 240
+                    }
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     }

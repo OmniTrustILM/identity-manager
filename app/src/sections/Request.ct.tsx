@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
 import { attributeField, attributeForm } from '../../playwright/attributes';
+import { dress, fits, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { type Requesting, RequestStory } from '../../playwright/stories';
-import type { Platform, RaProfileChoice } from '../bridge';
+import type { Platform, PreparedView, RaProfileChoice, RequestFailure } from '../bridge';
 
 type Scheme = 'light' | 'dark';
 
@@ -47,13 +48,14 @@ async function open(
     os: Platform,
     scheme: Scheme,
     over: Partial<Requesting> = {},
+    prepared?: PreparedView,
 ) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 760, height: 760 });
     await page.evaluate((system) => {
         document.documentElement.dataset.os = system;
     }, os);
-    await mount(<RequestStory platform={os} requesting={{ ...requesting, ...over }} />);
+    await mount(<RequestStory platform={os} requesting={{ ...requesting, ...over }} prepared={prepared} />);
     await page.getByRole('dialog').waitFor();
 }
 
@@ -192,3 +194,132 @@ test('a refused request is back on the attributes with an alert that names ILMâ€
     await expect(sheet.getByRole('alert')).toContainText("Common name is required by RA profile 'User mTLS'.");
     await expect(sheet.locator('[aria-current="step"]')).toHaveText('2Attributes');
 });
+
+const sizes = [
+    { width: 1080, height: 720, name: '' },
+    { width: 760, height: 480, name: '-small' },
+];
+const preparedCertificate: PreparedView = {
+    uuid: 'prep-1',
+    name: 'VPN gateway access',
+    raProfile: { uuid: 'ra-1', name: 'Corporate VPN' },
+    registration: { state: 'active', expiresAt: new Date(2027, 10, 10).getTime() },
+    subject: [
+        { kind: 'commonName', value: 'vpn-alice', oid: null },
+        { kind: 'organization', value: 'Example Corp', oid: null },
+    ],
+};
+
+/** Looks at the open sheet: it is inside the window and nothing of it is cut off; keeps its picture when asked. */
+async function inspect(page: Page, look: (typeof looks)[number], part: string) {
+    const sheet = page.getByRole('dialog');
+    const { clipped, inViewport } = await fits(page, sheet);
+    expect(clipped).toEqual([]);
+    expect(inViewport).toBe(true);
+    await shoot(page, part, look);
+}
+
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const { width, height, name } of sizes) {
+        test(`on ${look.os} in ${look.scheme} every step of the request fits ${width} by ${height}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width, height });
+            await dress(page, look);
+            await mount(<RequestStory platform={look.os} requesting={requesting} />);
+            const sheet = page.getByRole('dialog');
+            await sheet.waitFor();
+            await inspect(page, look, `request-profile${name}`);
+
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await expect(sheet.getByRole('textbox', { name: /Common name/ })).toBeVisible();
+            await inspect(page, look, `request-attributes${name}`);
+
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await expect(sheet.getByRole('radio', { name: /Keychain/ })).toBeChecked();
+            await inspect(page, look, `request-key${name}`);
+
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await expect(sheet.getByText('Review and request')).toBeVisible();
+            await inspect(page, look, `request-review${name}`);
+
+            await sheet.getByRole('button', { name: 'Request certificate' }).click();
+            await expect(sheet.getByText('Your certificate is installed')).toBeVisible();
+            await inspect(page, look, `request-installed${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} the other ends of the request fit ${width} by ${height}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width, height });
+            await dress(page, look);
+            const single = profiles[0] as RaProfileChoice;
+            const noForms = { request: null, issue: null, custom: null };
+
+            await mount(
+                <RequestStory
+                    platform={look.os}
+                    requesting={{ ...requesting, profiles: [single], forms: noForms, offers: { storages: [], defaultStorage: null } }}
+                />,
+            );
+            const sheet = page.getByRole('dialog');
+            await sheet.waitFor();
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await expect(sheet.getByText('Your organization does not allow a key storage on this computer.')).toBeVisible();
+            await inspect(page, look, `request-key-none${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} a request that waits or is refused fits ${width} by ${height}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width, height });
+            await dress(page, look);
+            const single = profiles[0] as RaProfileChoice;
+            const waiting: Partial<Requesting> = { profiles: [single], follow: [{ state: 'waiting', stage: 'pendingApproval' }] };
+
+            await mount(<RequestStory platform={look.os} requesting={{ ...requesting, ...waiting }} />);
+            const sheet = page.getByRole('dialog');
+            await sheet.waitFor();
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await sheet.getByRole('button', { name: 'Request certificate' }).click();
+            await expect(sheet.getByText('Waiting for approval')).toBeVisible();
+            await inspect(page, look, `request-waiting${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} a refusal of ILM fits ${width} by ${height}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width, height });
+            await dress(page, look);
+            const refuse: RequestFailure = { kind: 'refused', messages: ["Common name is required by RA profile 'User mTLS'."] };
+
+            await mount(
+                <RequestStory platform={look.os} requesting={{ ...requesting, profiles: [profiles[0] as RaProfileChoice], refuse }} />,
+            );
+            const sheet = page.getByRole('dialog');
+            await sheet.waitFor();
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await sheet.getByRole('button', { name: 'Request certificate' }).click();
+            await expect(sheet.getByRole('alert')).toContainText('ILM did not accept the request');
+            await inspect(page, look, `request-refused${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} the issue of a prepared certificate fits ${width} by ${height}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width, height });
+            await dress(page, look);
+            const refuse: RequestFailure = { kind: 'refused', messages: ['The certificate registration challenge is invalid.'] };
+
+            await mount(
+                <RequestStory platform={look.os} requesting={{ ...requesting, profiles: [], refuse }} prepared={preparedCertificate} />,
+            );
+            const sheet = page.getByRole('dialog');
+            await sheet.waitFor();
+            await expect(sheet.getByRole('heading', { name: 'Prepared by your administrator' })).toBeVisible();
+            await inspect(page, look, `issue-attributes${name}`);
+
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await sheet.getByRole('button', { name: 'Continue' }).click();
+            await expect(sheet.getByLabel('Challenge')).toBeVisible();
+            await sheet.getByLabel('Challenge').fill('wrong-secret');
+            await inspect(page, look, `issue-review${name}`);
+
+            await sheet.getByRole('button', { name: 'Issue certificate' }).click();
+            await expect(sheet.getByRole('alert')).toBeVisible();
+            await inspect(page, look, `issue-refused${name}`);
+        });
+    }
+}

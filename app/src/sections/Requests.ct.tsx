@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../playwright/design';
 import { attributeField, attributeForm } from '../../playwright/attributes';
 import { keyboardReady } from '../../playwright/focus';
 import { inventory } from '../../playwright/ilm';
@@ -87,7 +88,7 @@ for (const os of ['macos', 'windows'] as const) {
             await expect(page.getByText('Issue within 6 days')).toBeVisible();
             await expect(page.getByText('Issue window ended')).toBeVisible();
             await expect(page.getByText('Locked after too many attempts')).toBeVisible();
-            await expect(page.getByText('Ask your administrator')).toHaveCount(2);
+            await expect(page.getByText(/Ask your administrator/)).toHaveCount(2);
             await expect(page.getByText('Waiting for approval')).toBeVisible();
             await expect(page.getByText('Being issued')).toBeVisible();
             await expect(page.getByRole('button')).toHaveCount(7);
@@ -99,6 +100,40 @@ for (const os of ['macos', 'windows'] as const) {
             expect(await panel.evaluate((element) => getComputedStyle(element.querySelector('ul') as Element).borderTopWidth)).toBe('1px');
             expect(await page.locator('main').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(surfaces[os][scheme]);
         });
+    }
+}
+
+const sizes = [
+    { width: 1080, height: 720 },
+    { width: 760, height: 480 },
+    { width: 500, height: 800 },
+];
+const states: Record<string, () => InventoryView> = {
+    full,
+    prepared: () => inventory({ prepared: full().prepared }),
+    mine: () => inventory({ requests: full().requests }),
+    empty: () => inventory(),
+    asked: () => inventory({ asked: [{ uuid: 'ra-r', name: 'Remote access' }] }),
+    'asked-prepared': () => inventory({ asked: [{ uuid: 'ra-r', name: 'Remote access' }], prepared: full().prepared.slice(0, 1) }),
+};
+
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const [state, view] of Object.entries(states)) {
+        for (const { width, height } of sizes) {
+            test(`on ${look.os} in ${look.scheme} the ${state} page fits ${width} by ${height}`, async ({ mount, page }) => {
+                await page.setViewportSize({ width, height });
+                await dress(page, look);
+                await mount(<RequestsStory platform={look.os} inventory={view()} requesting={requesting} />);
+                await page.getByRole('heading', { name: 'Requests', level: 1 }).waitFor();
+
+                const overflow = await page.evaluate(() => {
+                    const main = document.querySelector('main') as HTMLElement;
+                    return main.scrollWidth - main.clientWidth;
+                });
+                expect(overflow).toBeLessThanOrEqual(0);
+                await shoot(page, `requests-${state}-${width}`, look);
+            });
+        }
     }
 }
 

@@ -1,12 +1,13 @@
 import { useId, useState } from 'react';
 import { type InventoryView, type RenewalView, setRenewalSwitch } from '../bridge';
+import { FactRow } from '../components/FactRow/FactRow';
 import { LockNote } from '../components/Switch/LockNote';
 import { Switch } from '../components/Switch/Switch';
 import { RenewStatus, useRenewNow } from '../renewNow';
 import { strings } from '../strings';
 import { Field, Group } from './certificateParts';
 
-const linkButton = 'h-control self-start rounded-control text-body text-accent';
+const linkButton = 'h-control self-start rounded-control px-s3 text-body text-accent';
 const primaryButton = 'h-button self-start rounded-control bg-accent px-s3 text-body text-on-accent disabled:opacity-disabled';
 
 /** Whether the Renewal group is shown for a certificate: it can be renewed, or a renewal has replaced it. */
@@ -58,24 +59,25 @@ export function RenewalGroup({
     return (
         <div className="flex flex-col gap-s2">
             <Group title={strings.renewalGroupTitle}>
-                <dt className="text-secondary">{strings.renewAutomatically}</dt>
-                <dd className="flex flex-col gap-s1">
-                    <Switch
-                        aria-label={strings.renewAutomatically}
-                        aria-describedby={view.locked ? lockId : undefined}
-                        checked={view.automatic}
-                        disabled={view.locked || switching}
-                        onChange={toggle}
-                    />
-                    {view.locked && <LockNote id={lockId} />}
-                </dd>
+                <FactRow label={strings.renewAutomatically}>
+                    <div className="flex flex-wrap items-center gap-x-s3 gap-y-s1">
+                        <Switch
+                            aria-label={strings.renewAutomatically}
+                            aria-describedby={view.locked ? lockId : undefined}
+                            checked={view.automatic}
+                            disabled={view.locked || switching}
+                            onChange={toggle}
+                        />
+                        {view.locked && <LockNote id={lockId} />}
+                    </div>
+                </FactRow>
                 <Field label={strings.renewWhenRow}>
                     {view.from === null ? strings.daysBeforeExpiry(view.daysBefore) : strings.renewalFrom(strings.date(view.from))}
                 </Field>
                 <Field label={strings.renewKeyRow}>{view.newKey ? strings.renewNewKey : strings.renewSameKey}</Field>
             </Group>
             <p className="text-caption text-secondary">{strings.renewalHint}</p>
-            {view.waiting && progress === null && <output className="text-caption text-secondary">{strings.renewalInProgress}</output>}
+            {view.waiting && progress === null && <RenewStatus progress={{ kind: 'working', text: strings.renewalInProgress }} />}
             <RenewStatus progress={progress} />
             {problem !== null && (
                 <p role="alert" className="text-caption text-bad">

@@ -1,6 +1,17 @@
-import { type ReactNode, useId } from 'react';
-import type { InventoryView } from '../bridge';
-import { OfflineIcon, SyncIcon } from '../design-system/icons';
+import { Fragment, type ReactNode, useId } from 'react';
+import type { InventoryView, LocalCertificateView } from '../bridge';
+import { FactRow } from '../components/FactRow/FactRow';
+import { SectionHeading } from '../components/SectionHeading/SectionHeading';
+import {
+    CertificateIcon,
+    ChipIcon,
+    type Icon,
+    KeyIcon,
+    OfflineIcon,
+    SmartCardIcon,
+    SoftwareKeyIcon,
+    SyncIcon,
+} from '../design-system/icons';
 import { useIlmWaiting } from '../ilm-waiting';
 import { strings } from '../strings';
 
@@ -46,35 +57,60 @@ function fingerprintLines(fingerprint: string): string[] {
     return lines;
 }
 
+/** The no-break space keeps the dot with the fact before it when a line wraps. */
+const lineSeparator = '\u00a0\u00b7 ';
+
+/** Two or more facts on one line, such as what a certificate is for and where its key is. */
+export const joinFacts = (...facts: string[]) => facts.join(lineSeparator);
+
+const locationIcons: Record<LocalCertificateView['location'], Icon> = {
+    keychain: KeyIcon,
+    secureEnclave: KeyIcon,
+    tpm: ChipIcon,
+    software: SoftwareKeyIcon,
+    smartCard: SmartCardIcon,
+    unknown: CertificateIcon,
+};
+
+/** The icon of the tile of a certificate: where its private key is kept. */
+export const locationIcon = (location: LocalCertificateView['location']): Icon => locationIcons[location];
+
+/** Text that may break after a separator but not inside a word, so that serials and names wrap where they are read. */
+export function breakable(text: string): ReactNode {
+    return text.split(/(?<=[:,_\-=/])/).map((part, index) => (
+        <Fragment key={index}>
+            {index > 0 && <wbr />}
+            {part}
+        </Fragment>
+    ));
+}
+
 export function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
     const id = useId();
     return (
         <section aria-labelledby={id} className="flex flex-col gap-s2">
-            <h3 id={id} className="text-caption font-semibold text-secondary">
-                {title}
-            </h3>
-            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-s3 gap-y-s2 text-body">{children}</dl>
+            <SectionHeading id={id} title={title} level={3} />
+            <dl className="flex flex-col">{children}</dl>
         </section>
     );
 }
 
 export function Field({ label, children, tone = 'text-primary' }: Readonly<{ label: string; children: ReactNode; tone?: string }>) {
     return (
-        <>
-            <dt className="text-secondary">{label}</dt>
-            <dd className={`break-all ${tone}`}>{children}</dd>
-        </>
+        <FactRow label={label}>
+            <span className={tone}>{typeof children === 'string' ? breakable(children) : children}</span>
+        </FactRow>
     );
 }
 
 export function FingerprintGroup({ fingerprint }: Readonly<{ fingerprint: string }>) {
     return (
         <section className="flex flex-col gap-s2">
-            <h3 className="text-caption font-semibold text-secondary">{strings.fingerprintTitle}</h3>
-            <p data-fingerprint className="select-text break-all font-mono text-caption text-primary">
+            <SectionHeading title={strings.fingerprintTitle} level={3} />
+            <p data-fingerprint className="select-text break-words font-mono text-caption text-primary">
                 {fingerprintLines(fingerprint).map((line) => (
                     <span key={line} className="block">
-                        {line}
+                        {breakable(line)}
                     </span>
                 ))}
             </p>

@@ -86,7 +86,7 @@ export function SettingsTabs({ panes }: Readonly<{ panes: [Pane, ...Pane[]] }>) 
                         tabIndex={pane === current ? 0 : -1}
                         onClick={() => choose(pane)}
                         onKeyDown={(event) => move(event, index)}
-                        className="flex flex-col items-center gap-s1 rounded-control px-s3 py-s1 text-caption text-secondary hover:bg-row-hover aria-selected:bg-row-current aria-selected:text-accent motion-safe:transition-colors"
+                        className="flex flex-col items-center gap-s1 rounded-control px-s3 py-s1 text-caption text-secondary hover:bg-row-hover aria-selected:bg-row-current aria-selected:font-semibold aria-selected:text-accent motion-safe:transition-colors"
                     >
                         <pane.icon aria-hidden className="size-toolbar-icon" />
                         {pane.title}

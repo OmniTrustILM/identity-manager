@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { OverviewIcon } from '../../design-system/icons';
 import type { Section } from '../../sections';
 import { strings } from '../../strings';
-import { Sidebar } from './Sidebar';
+import { type Account, Sidebar } from './Sidebar';
 
 const Empty = () => null;
 const sections: Section[] = ['one', 'two', 'three'].map((id) => ({ id, label: id, icon: OverviewIcon, Component: Empty }));
@@ -136,4 +136,43 @@ test('without a bottom entry nothing is set apart', async () => {
     await render();
 
     expect(container.querySelector('nav > div')).toBeNull();
+});
+
+async function renderWith(account?: Account, counts?: Record<string, number>) {
+    await act(async () =>
+        root.render(
+            <Sidebar
+                sections={sections}
+                current="two"
+                onSelect={() => undefined}
+                title="Identity Manager"
+                account={account}
+                counts={counts}
+            />,
+        ),
+    );
+}
+
+test.each([
+    ['a person by username', { kind: 'person', text: 'alex.morgan' }],
+    ['a certificate sign-in by its short fingerprint', { kind: 'certificate', text: '3F:A2:9C:01' }],
+] as const)('names %s under the title', async (_, account) => {
+    await renderWith(account);
+
+    const line = container.querySelector('nav > div > p:last-child');
+    expect(line?.textContent).toBe(account.text);
+    expect(line?.querySelector('[title]')?.getAttribute('title')).toBe(account.text);
+    expect(line?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+});
+
+test('signed out, only the title heads the list', async () => {
+    await renderWith();
+
+    expect(container.querySelector('nav > div')?.textContent).toBe('Identity Manager');
+});
+
+test('shows a count next to an entry only when it is above zero', async () => {
+    await renderWith(undefined, { one: 0, three: 2 });
+
+    expect(buttons().map((button) => button.textContent)).toEqual(['one', 'two', 'three2']);
 });

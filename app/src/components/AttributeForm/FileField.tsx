@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AttributeValue } from '../../bridge';
+import { FileIcon } from '../../design-system/icons';
 import { strings } from '../../strings';
 import { FieldFrame, type FieldProps, ReadOnlyField, useFieldIds } from './Field';
 import { base64Size, readable } from './values';
@@ -9,6 +10,7 @@ const maxBytes = 1024 * 1024;
 
 const button =
     'h-control shrink-0 rounded-control border border-button-edge bg-button px-s3 text-body text-primary disabled:opacity-disabled';
+const link = 'text-body text-pill-accent disabled:opacity-disabled';
 
 function readBase64(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -104,7 +106,7 @@ export function FileField({ field, value, options, problem, disabled, changedAt,
 
     return (
         <FieldFrame field={field} ids={{ ...ids, problemId: shown ? `${ids.id}-problem` : null }} problem={shown} spoken>
-            <div aria-invalid={shown ? true : undefined} className="flex items-center gap-s2">
+            <div aria-invalid={shown ? true : undefined} className="flex flex-col items-start gap-s2">
                 <input
                     ref={input}
                     type="file"
@@ -129,19 +131,22 @@ export function FileField({ field, value, options, problem, disabled, changedAt,
                 >
                     {strings.chooseFile}
                 </button>
+                {file ? (
+                    <span
+                        className={`flex max-w-full min-w-0 items-center gap-s1 rounded-control border bg-button px-s2 py-s0 text-caption text-primary ${shown ? 'border-bad' : 'border-button-edge'} ${disabled ? 'opacity-disabled' : ''}`}
+                    >
+                        <FileIcon aria-hidden className="size-icon-small shrink-0" />
+                        <span className="truncate">{file.name}</span>
+                        <span className="shrink-0 text-secondary">{strings.fileSize(base64Size(file.content))}</span>
+                    </span>
+                ) : (
+                    <span className="text-caption text-secondary">{strings.noFileChosen}</span>
+                )}
                 {(file || fault) && !disabled ? (
-                    <button type="button" tabIndex={0} aria-label={strings.removeFile(field.label)} onClick={remove} className={button}>
+                    <button type="button" tabIndex={0} aria-label={strings.removeFile(field.label)} onClick={remove} className={link}>
                         {strings.remove}
                     </button>
                 ) : null}
-                {file ? (
-                    <span className="flex min-w-0 flex-col text-body text-primary">
-                        <span className="truncate">{file.name}</span>
-                        <span className="text-caption text-secondary">{strings.fileSize(base64Size(file.content))}</span>
-                    </span>
-                ) : (
-                    <span className="text-body text-tertiary">{strings.noFileChosen}</span>
-                )}
             </div>
         </FieldFrame>
     );

@@ -43,9 +43,7 @@ export function Unlock({ automatic }: Readonly<{ automatic: boolean }>) {
     return (
         <main className="flex min-h-screen items-center justify-center bg-surface p-s5 in-data-[os=macos]:pt-titlebar">
             <div className="flex w-form flex-col items-center gap-s4">
-                <span className="flex size-[calc(var(--spacing-s5)*3)] items-center justify-center rounded-window bg-accent text-on-accent">
-                    <AppIcon aria-hidden className="size-[calc(var(--spacing-s5)*1.5)]" />
-                </span>
+                <AppIcon aria-hidden className="size-[calc(var(--spacing-s5)*3)]" />
                 <h1 className="text-center text-large-title font-semibold text-primary">{strings.lockedTitle}</h1>
                 <div className="flex w-full flex-col gap-s3">
                     <button

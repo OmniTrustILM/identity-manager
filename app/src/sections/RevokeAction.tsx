@@ -17,8 +17,7 @@ import { strings } from '../strings';
 type System = 'macos' | 'windows';
 
 const reasons = Object.keys(strings.revokeReasons) as RevokeReason[];
-const secondaryButton =
-    'h-button self-start rounded-control border border-button-edge bg-button px-s3 text-body text-bad disabled:opacity-disabled';
+const revokeButton = 'h-button self-start rounded-control px-s3 text-body text-bad disabled:opacity-disabled';
 
 /**
  * The text of the checkbox that removes the certificate too; none where it cannot be removed, as a smart-card
@@ -106,7 +105,7 @@ export function RevokeAction({
                     type="button"
                     disabled={shown?.kind === 'working' || shown?.kind === 'done'}
                     onClick={() => setConfirming(true)}
-                    className={secondaryButton}
+                    className={revokeButton}
                 >
                     {strings.revoke}
                 </button>
@@ -146,7 +145,7 @@ export function RevokeAction({
                                         checked={ticked}
                                         disabled={sending}
                                         onChange={(event) => setTicked(event.target.checked)}
-                                        className="mt-[3px] size-icon shrink-0 accent-accent"
+                                        className="mt-s0 size-icon shrink-0 accent-accent"
                                     />
                                     {checkbox}
                                 </label>

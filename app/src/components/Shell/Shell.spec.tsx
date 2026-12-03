@@ -103,16 +103,23 @@ test('shows no content when no section is registered', async () => {
     expect(container.querySelector('main')?.textContent).toBe('');
 });
 
-test('on Linux the product name heads the sidebar', async () => {
-    await render(sections, 'linux');
+test.each(['macos', 'windows', 'linux'] as const)('on %s the product name heads the sidebar', async (platform) => {
+    await render(sections, platform);
 
     expect(container.querySelector('nav')?.textContent).toContain(info.name);
 });
 
-test.each(['macos', 'windows'] as const)('on %s the sidebar holds only the sections', async (platform) => {
-    await render(sections, platform);
+test('passes the account and the counts to the sidebar', async () => {
+    await act(async () =>
+        root.render(
+            <AppInfoContext.Provider value={info}>
+                <Shell sections={[...sections, requests]} account={{ kind: 'person', text: 'alex.morgan' }} counts={{ requests: 3 }} />
+            </AppInfoContext.Provider>,
+        ),
+    );
 
-    expect(container.querySelector('nav')?.textContent).not.toContain(info.name);
+    expect(container.querySelector('nav')?.textContent).toContain('alex.morgan');
+    expect(entries().map((entry) => entry.textContent)).toContain(`${strings.requests}3`);
 });
 
 test('the app information is required where it is read', async () => {

@@ -2,12 +2,9 @@ import { useEffect, useId, useState } from 'react';
 import { type ApprovalDecision, type ApprovalFailure, type ApprovalView, approvalFailure, decideApproval } from '../bridge';
 import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
 import { areaClass } from '../components/AttributeForm/Field';
+import { ApprovalIcon } from '../design-system/icons';
 import { strings } from '../strings';
-import { Group, row } from './Group';
-
-const rowButton = 'h-control shrink-0 rounded-control px-s3 text-body disabled:opacity-disabled';
-const approveButton = `${rowButton} bg-accent text-on-accent`;
-const rejectButton = `${rowButton} border border-button-edge bg-button text-primary`;
+import { Group, GroupRow, primaryButton, secondaryButton } from './Group';
 
 /** What a failed decision says to the person. */
 export function approvalProblem(failure: ApprovalFailure): string {
@@ -84,24 +81,43 @@ function ApprovalRow({
     busy,
     onApprove,
     onReject,
-}: Readonly<{ approval: ApprovalView; busy: boolean; onApprove: () => void; onReject: () => void }>) {
+}: Readonly<{
+    approval: ApprovalView;
+    busy: boolean;
+    onApprove: () => void;
+    onReject: () => void;
+}>) {
     const name = nameOf(approval);
     return (
-        <li className={row}>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body text-primary">{name}</span>
-                <span className="text-caption text-secondary">{strings.approvalFrom(approval.requester, approval.raProfileName)}</span>
-            </div>
-            <span className="min-w-0 flex-1 text-body text-secondary">
-                {strings.approvalStatus(strings.approvalKinds[approval.action], approval.requestedAt)}
-            </span>
-            <button type="button" aria-label={strings.rejectNamed(name)} disabled={busy} onClick={onReject} className={rejectButton}>
-                {strings.rejectEllipsis}
-            </button>
-            <button type="button" aria-label={strings.approveNamed(name)} disabled={busy} onClick={onApprove} className={approveButton}>
-                {strings.approve}
-            </button>
-        </li>
+        <GroupRow
+            icon={ApprovalIcon}
+            tone="wait"
+            name={name}
+            detail={strings.approvalFrom(approval.requester, approval.raProfileName)}
+            meta={strings.approvalStatus(strings.approvalKinds[approval.action], approval.requestedAt)}
+            buttons={
+                <>
+                    <button
+                        type="button"
+                        aria-label={strings.rejectNamed(name)}
+                        disabled={busy}
+                        onClick={onReject}
+                        className={secondaryButton}
+                    >
+                        {strings.rejectEllipsis}
+                    </button>
+                    <button
+                        type="button"
+                        aria-label={strings.approveNamed(name)}
+                        disabled={busy}
+                        onClick={onApprove}
+                        className={primaryButton}
+                    >
+                        {strings.approve}
+                    </button>
+                </>
+            }
+        />
     );
 }
 

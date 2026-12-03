@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, fits, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { UnlockStory } from '../../playwright/stories';
 import type { Platform } from '../bridge';
@@ -87,3 +88,32 @@ test('the focused button shows a focus ring', async ({ mount, page }) => {
 
     await expect(page.getByRole('button', { name: 'Unlock' })).not.toHaveCSS('outline-style', 'none');
 });
+
+const windows = [
+    { name: 'unlock', width: 1080, height: 720 },
+    { name: 'unlock-minimum', width: 760, height: 480 },
+];
+
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const { name, width, height } of windows) {
+        for (const cancelled of [false, true]) {
+            const state = cancelled ? `${name}-cancelled` : name;
+            test(`on ${look.os} in ${look.scheme} ${state} fits the window`, async ({ mount, page }) => {
+                await page.setViewportSize({ width, height });
+                await open(page, mount, look.os, look.scheme, { refuse: 'Unlock was cancelled.' });
+                await dress(page, look);
+                if (cancelled) {
+                    await page.getByRole('button', { name: 'Unlock' }).click();
+                    await expect(page.getByRole('alert')).toHaveText('Unlock was cancelled.');
+                }
+
+                const { clipped, inViewport } = await fits(page, page.getByRole('main'));
+                expect(clipped).toEqual([]);
+                expect(inViewport).toBe(true);
+                const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+                expect(overflow).toBeLessThanOrEqual(0);
+                await shoot(page, state, look);
+            });
+        }
+    }
+}

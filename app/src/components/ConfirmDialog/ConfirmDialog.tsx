@@ -60,6 +60,7 @@ export function ConfirmDialog({
         }
     };
 
+    const share = macos ? '' : ' flex-1';
     const confirmButton = (
         <button
             ref={confirm}
@@ -67,13 +68,13 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={destructive ? destructiveButton : primary}
+            className={(destructive ? destructiveButton : primary) + share}
         >
             {confirmLabel}
         </button>
     );
     const cancelButton = (
-        <button tabIndex={0} type="button" disabled={busy} onClick={onCancel} className={secondary}>
+        <button tabIndex={0} type="button" disabled={busy} onClick={onCancel} className={secondary + share}>
             {cancelLabel}
         </button>
     );
@@ -85,18 +86,18 @@ export function ConfirmDialog({
             aria-labelledby={titleId}
             aria-describedby={children ? messageId : undefined}
             onCancel={closing}
-            className="m-auto box-content flex w-form flex-col gap-s3 rounded-window border border-separator bg-surface p-s5 text-primary backdrop:bg-primary/40"
+            className="m-auto box-border flex w-dialog flex-col gap-s3 rounded-window border border-separator bg-surface p-s5 text-primary shadow-xl backdrop:bg-primary/40"
         >
             <h2 id={titleId} className="text-title font-semibold text-primary">
                 {title}
             </h2>
             {children && (
-                <p id={messageId} className="text-body text-secondary">
+                <p id={messageId} className="text-body text-primary">
                     {children}
                 </p>
             )}
             {extra}
-            <div className="flex justify-end gap-s2 pt-s2">
+            <div className="flex justify-end gap-s2 pt-s3">
                 {macos ? cancelButton : confirmButton}
                 {macos ? confirmButton : cancelButton}
             </div>

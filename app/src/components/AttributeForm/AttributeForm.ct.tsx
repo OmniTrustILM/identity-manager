@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../../playwright/design';
 import { attributeField, attributeForm, controlFields, extensibleFields, issueForm, unsupportedForm } from '../../../playwright/attributes';
 import { fileChooserOpenedBy, keyboardReady } from '../../../playwright/focus';
 import { AttributeFormStory } from '../../../playwright/stories';
@@ -328,3 +329,76 @@ test('extensible lists take added numbers, dates and dates and times with the ke
     );
     await expect(page.getByRole('checkbox', { name: /2026-12-01T08:00:00/ })).toBeChecked();
 });
+
+const filledValues: Record<string, AttributeFieldView['value']> = {
+    owner: { kind: 'text', value: 'Alex Morgan' },
+    description: { kind: 'text', value: 'Used for the build servers of the Prague lab.' },
+    apiKey: { kind: 'text', value: 'secret-value' },
+    count: { kind: 'integer', value: '42' },
+    threshold: { kind: 'float', value: '0.75' },
+    notify: { kind: 'bool', value: true },
+    review: { kind: 'date', value: '2026-11-23' },
+    window: { kind: 'time', value: '14:30' },
+    until: { kind: 'dateTime', value: '2026-11-23T14:30:00+01:00' },
+    script: { kind: 'code', value: '#!/bin/sh\nrenew --force' },
+    settings: { kind: 'object', value: '{ "env": "prod" }' },
+    level: { kind: 'option', value: 'k1' },
+    validity: { kind: 'option', value: 'k1' },
+    department: { kind: 'options', value: [{ kind: 'option', value: 'k0' }] },
+};
+const filled = (over: Partial<AttributeFieldView> = {}) =>
+    attributeForm(controlFields.map((field) => ({ ...field, value: filledValues[field.name] ?? field.value, ...over })));
+
+const states: Record<string, { form: AttributeFormView; story?: Story }> = {
+    empty: { form: attributeForm(controlFields) },
+    filled: { form: filled() },
+    'read-only': { form: filled({ readOnly: true }) },
+    problem: {
+        form: attributeForm(controlFields),
+        story: {
+            submitted: true,
+            problems: [
+                { name: 'owner', problem: { kind: 'required' } },
+                { name: 'count', problem: { kind: 'notInteger' } },
+                { name: 'review', problem: { kind: 'required' } },
+                { name: 'level', problem: { kind: 'required' } },
+                { name: 'template', problem: { kind: 'required' } },
+                { name: 'script', problem: { kind: 'required' } },
+            ],
+        },
+    },
+    disabled: { form: filled(), story: { disabled: true } },
+    unsupported: { form: unsupportedForm },
+};
+
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const [state, { form, story }] of Object.entries(states)) {
+        test(`${state} fields on ${look.os} in ${look.scheme}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width: 560, height: 1900 });
+            await mount(<AttributeFormStory platform={look.os} form={form} {...story} />);
+            await dress(page, look);
+            await expect(page.getByRole('heading', { name: 'Custom attributes' })).toBeVisible();
+            await shoot(page, `attributeform-${state}`, look);
+        });
+    }
+
+    test(`a focused field shows a ring on ${look.os} in ${look.scheme}`, async ({ mount, page }) => {
+        await page.setViewportSize({ width: 560, height: 1900 });
+        await mount(<AttributeFormStory platform={look.os} form={attributeForm(controlFields)} />);
+        await dress(page, look);
+        await keyboardReady(page);
+        for (const role of ['textbox', 'combobox', 'switch', 'checkbox', 'button'] as const) {
+            const control = page.getByRole(role).first();
+            await control.focus();
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            const ring = await control.evaluate((element) => {
+                const style = getComputedStyle(element);
+                return { outline: style.outlineStyle, width: style.outlineWidth, shadow: style.boxShadow };
+            });
+            expect(ring.outline !== 'none' || ring.shadow !== 'none').toBe(true);
+        }
+        await page.getByRole('textbox', { name: 'Owner' }).focus();
+        await shoot(page, 'attributeform-focus', look);
+    });
+}

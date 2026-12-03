@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OverviewIcon } from './design-system/icons';
-import { type Section, sections, visibleSections } from './sections';
+import { requestsToAct, type Section, sections, visibleSections } from './sections';
 import { inventory } from '../playwright/ilm';
 import { strings } from './strings';
 
@@ -69,5 +69,23 @@ describe('certificates section', () => {
 
     it('is hidden on Linux whatever the listings', () => {
         expect(visibleSections(['things'], 'linux').map(({ id }) => id)).toEqual(['overview']);
+    });
+});
+
+describe('requestsToAct', () => {
+    const now = 1_000_000;
+    const ready = { uuid: 'p', name: 'VPN', raProfile: { uuid: 'r', name: 'Corp' }, registration: null, subject: [] };
+    const locked = { ...ready, uuid: 'l', registration: { state: 'locked', expiresAt: null } } as const;
+    const approval = { uuid: 'a', action: 'issue', requester: null, requestedAt: 1, certificateName: null, raProfileName: null } as const;
+
+    it('is zero without the inventory or with nothing to do', () => {
+        expect(requestsToAct(null, now)).toBe(0);
+        expect(requestsToAct(inventory({ requests: [{ uuid: null, label: 'Mail', since: 1, state: 'beingIssued' }] }), now)).toBe(0);
+    });
+
+    it('counts approvals to decide, profiles asked for and prepared certificates that can still be issued', () => {
+        const view = inventory({ approvals: [approval], asked: [{ uuid: 'x', name: 'Mail' }], prepared: [ready, locked] });
+
+        expect(requestsToAct(view, now)).toBe(3);
     });
 });

@@ -3,7 +3,7 @@ import { useAppInfo } from '../../app-info';
 import { onNavigate, onOpenSection, pendingNavigation, pendingSection } from '../../bridge';
 import { NavigationContext, type Showing } from '../../navigation';
 import type { Section } from '../../sections';
-import { Sidebar } from '../Sidebar/Sidebar';
+import { type Account, Sidebar } from '../Sidebar/Sidebar';
 
 interface ShellProps {
     sections: Section[];
@@ -11,9 +11,13 @@ interface ShellProps {
     bottom?: Section;
     /** Shown across the top of the content, above the section. */
     banner?: ReactNode;
+    /** Who is signed in, under the product name in the sidebar. */
+    account?: Account;
+    /** Counts next to sidebar entries, by section id. */
+    counts?: Readonly<Record<string, number>>;
 }
 
-export function Shell({ sections: given, bottom, banner }: Readonly<ShellProps>) {
+export function Shell({ sections: given, bottom, banner, account, counts }: Readonly<ShellProps>) {
     const info = useAppInfo();
     const [current, setCurrent] = useState(given[0]?.id);
     const [showing, setShowing] = useState<Showing | null>(null);
@@ -137,9 +141,11 @@ export function Shell({ sections: given, bottom, banner }: Readonly<ShellProps>)
                 bottom={bottom}
                 current={current ?? ''}
                 onSelect={select}
-                title={info.platform === 'linux' ? info.name : undefined}
+                title={info.name}
+                account={account}
+                counts={counts}
             />
-            <div className="flex min-w-0 flex-1 flex-col bg-surface">
+            <div className="flex min-w-0 flex-1 flex-col bg-surface in-data-[os=windows]:rounded-tl-window in-data-[os=windows]:border-t in-data-[os=windows]:border-l in-data-[os=windows]:border-panel-edge">
                 {banner && <div className="in-data-[os=macos]:mt-titlebar">{banner}</div>}
                 <main className={`flex-1 overflow-auto p-s5 ${banner ? '' : 'in-data-[os=macos]:pt-titlebar'}`}>
                     {open && (

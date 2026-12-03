@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { attentionCertificates, attentionInventory, attentionItems, inventory, summary } from '../../playwright/ilm';
 import { OverviewStory } from '../../playwright/stories';
@@ -28,6 +29,7 @@ const items = [
     attentionItems.later,
     { kind: 'notInIlm' as const, count: 3 },
 ];
+const revokedOnly = attentionItems.revoked;
 const normal = { summary: summary(items), certificates: attentionCertificates, inventory: attentionInventory() };
 
 async function open(
@@ -48,7 +50,7 @@ async function open(
 
 for (const os of ['macos', 'windows'] as const) {
     for (const scheme of ['light', 'dark'] as const) {
-        test(`on ${os} in ${scheme} the items, the zero tile and the bars use the colours of the tokens`, async ({ mount, page }) => {
+        test(`on ${os} in ${scheme} the items, the zero count and the bars use the colours of the tokens`, async ({ mount, page }) => {
             await open(page, mount, os, scheme, {
                 summary: summary(items, { counts: { valid: 3, expiring: 0, expired: 2, notInIlm: 3 } }),
             });
@@ -65,12 +67,10 @@ for (const os of ['macos', 'windows'] as const) {
                     surface: background(document.querySelector('main')?.parentElement),
                     expiring: colour(byText('section span', 'Expires on')),
                     revoked: colour(byText('section span', 'Revoked')),
-                    full: colour(tiles[0]?.firstElementChild),
-                    zero: colour(tiles[1]?.firstElementChild),
-                    bar: background(bars[1]),
-                    stub: background(bars[0]),
-                    barHeight: bars[1]?.getBoundingClientRect().height,
-                    stubHeight: bars[0]?.getBoundingClientRect().height,
+                    full: colour(tiles[0]?.querySelector('span span')),
+                    zero: colour(tiles[1]?.querySelector('span span')),
+                    bar: background(bars[0]),
+                    bars: bars.length,
                 };
             });
 
@@ -78,9 +78,8 @@ for (const os of ['macos', 'windows'] as const) {
             expect(measured.expiring).toBe(attention[os][scheme]);
             expect(measured.revoked).toBe(bad[os][scheme]);
             expect(measured.zero).not.toBe(measured.full);
-            expect(measured.bar).not.toBe(measured.stub);
-            expect(measured.barHeight).toBeGreaterThan(measured.stubHeight ?? 0);
-            expect(measured.stubHeight).toBe(2);
+            expect(measured.bars).toBe(6);
+            expect(measured.bar).not.toBe('rgba(0, 0, 0, 0)');
         });
     }
 }
@@ -111,7 +110,7 @@ test('the chart is a list of twelve months with their counts as text, the curren
     const names = Array.from({ length: 12 }, (_, index) =>
         new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date(now.getFullYear(), now.getMonth() + index, 1)),
     );
-    await expect(months).toHaveText([0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count}${names[index]}`));
+    await expect(months).toHaveText([0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count || ''}${names[index]}`));
     await expect(page.getByRole('list', { name: 'Certificates expiring soon' }).getByRole('listitem')).toHaveText([
         /^vpn\.example\.com expires on .*, in 13 days$/,
         /^Alex Novak expires on .*, in 29 days$/,
@@ -215,7 +214,7 @@ test('without the listing there is no Not in ILM tile and nothing to add', async
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-    test(`in ${scheme} requests in progress sit above what needs attention, with an accent hourglass and no button`, async ({
+    test(`in ${scheme} requests in progress sit above what needs attention, with a waiting hourglass and no button`, async ({
         mount,
         page,
     }) => {
@@ -233,19 +232,19 @@ for (const scheme of ['light', 'dark'] as const) {
         const progress = page.getByRole('region', { name: 'Requests in progress' });
         await expect(progress.getByRole('listitem')).toHaveText(['User mTLSWaiting for approval', 'Code signingBeing issued']);
         await expect(progress.getByRole('button')).toHaveCount(0);
-        const { icon, accent } = await page.evaluate(() => {
+        const { icon, wait } = await page.evaluate(() => {
             const section = [...document.querySelectorAll('section')].find(
                 (each) => each.querySelector('h2')?.textContent === 'Requests in progress',
             );
             const style = (element: Element | null | undefined) => (element ? getComputedStyle(element).color : null);
             const probe = document.createElement('span');
-            probe.className = 'text-accent';
+            probe.className = 'text-wait';
             document.body.append(probe);
-            const accent = style(probe);
+            const wait = style(probe);
             probe.remove();
-            return { icon: style(section?.querySelector('svg')), accent };
+            return { icon: style(section?.querySelector('svg')), wait };
         });
-        expect(icon).toBe(accent);
+        expect(icon).toBe(wait);
     });
 }
 
@@ -282,3 +281,66 @@ test('a certificate that cannot be renewed has no Renew', async ({ mount, page }
 
     await expect(page.getByRole('button', { name: /^Renew / })).toHaveCount(0);
 });
+
+test('a chart with no expiries has no bars and no zero labels', async ({ mount, page }) => {
+    await open(page, mount, 'macos', 'light', { summary: summary([revokedOnly], { months: Array(12).fill(0) as never }) });
+
+    const months = page.getByRole('list', { name: 'Certificates expiring in each of the next 12 months' });
+    await expect(months.getByRole('listitem')).toHaveCount(12);
+    await expect(months.locator('[aria-hidden]')).toHaveCount(0);
+    await expect(months).not.toContainText('0');
+});
+
+const proof = [
+    attentionItems.revoked,
+    attentionItems.expired,
+    { ...attentionItems.expiring, renewable: true },
+    attentionItems.later,
+    { kind: 'notInIlm' as const, count: 3 },
+];
+const requests = [
+    { kind: 'waiting' as const, label: 'User mTLS', state: 'pendingApproval' as const },
+    { kind: 'waiting' as const, label: 'Code signing', state: 'beingIssued' as const },
+];
+const clear = { valid: 18, expiring: 0, expired: 0, notInIlm: 0 };
+
+const shots: [string, Partial<React.ComponentProps<typeof OverviewStory>>, number][] = [
+    ['normal', { summary: summary(proof) }, 1080],
+    ['normal', { summary: summary(proof) }, 760],
+    ['clear', { summary: summary([], { counts: clear }) }, 1080],
+    [
+        'empty',
+        {
+            summary: summary([], { counts: { valid: 0, expiring: 0, expired: 0, notInIlm: 0 }, months: Array(12).fill(0) as never }),
+            certificates: [],
+            inventory: inventory(),
+        },
+        1080,
+    ],
+    ['requests', { summary: summary([...requests, ...proof]) }, 1080],
+    ['renew', { summary: summary(proof), renewing: { follow: { state: 'waiting', stage: 'pendingApproval' } } }, 1080],
+];
+
+for (const [state, story, width] of shots) {
+    for (const look of looks.filter(({ os }) => os !== 'linux')) {
+        test(`${state} at ${width} on ${look.os} in ${look.scheme} fits without scrolling sideways`, async ({ mount, page }) => {
+            await page.setViewportSize({ width, height: width === 760 ? 480 : 720 });
+            await dress(page, look);
+            await mount(<OverviewStory platform={look.os} {...normal} {...story} />);
+            await page.getByRole('heading', { name: 'Overview', level: 1 }).waitFor();
+            if (state === 'renew') {
+                await page.getByRole('button', { name: 'Renew vpn.example.com' }).click();
+                await expect(page.getByRole('status').filter({ hasText: 'Renewal waiting for approval' })).toBeVisible();
+            }
+
+            const overflow = await page.evaluate(() => {
+                const main = document.querySelector('main') as HTMLElement;
+                const root = main.firstElementChild as HTMLElement;
+                return { main: main.scrollWidth - main.clientWidth, root: root.scrollWidth - root.clientWidth };
+            });
+            expect(overflow.main).toBeLessThanOrEqual(0);
+            expect(overflow.root).toBeLessThanOrEqual(0);
+            await shoot(page, `overview-${state}-${width}`, look);
+        });
+    }
+}

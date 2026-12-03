@@ -1,6 +1,9 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { useAppInfo } from '../../app-info';
+import { IconTile } from '../IconTile/IconTile';
+import { StatusDot } from '../StatusDot/StatusDot';
 import { approvalDetail, attentionDetail, attentionLook, waitingDetail } from '../../attention';
+import type { Tone } from '../tone';
 import {
     type AttentionItemView,
     hideSummary,
@@ -11,7 +14,7 @@ import {
     type SummaryView,
     unlock,
 } from '../../bridge';
-import { AppIcon, ChevronIcon, FineIcon, LockIcon, OfflineIcon, ProblemIcon, UnreachableIcon } from '../../design-system/icons';
+import { AppIcon, type Icon, OfflineIcon, OpenAppIcon, PersonIcon } from '../../design-system/icons';
 import { RenewStatus, useRenewNow } from '../../renewNow';
 import { useSession } from '../../session';
 import { strings } from '../../strings';
@@ -32,35 +35,33 @@ function hostOf(address: string): string {
 }
 
 interface Line {
-    icon: ReactNode;
+    Icon: Icon;
     text: string;
-    problem?: string;
-    /** Said under the line in the colour of attention. */
-    attention?: string;
+    className: string;
 }
 
 /** The one line that says where the sign-in stands; nothing while it is starting or in progress. */
-function lineFor(view: SessionView | null, needsAttention: boolean): Line | null {
+function lineFor(view: SessionView | null): Line | null {
     switch (view?.state) {
         case 'signedIn':
             if (view.unreachable) {
-                return { icon: <UnreachableIcon className="text-attention" />, text: strings.summaryUnreachable(hostOf(view.address)) };
+                return { Icon: OfflineIcon, text: strings.summaryUnreachable(hostOf(view.address)), className: 'text-attention-text' };
             }
-            return {
-                icon: needsAttention ? <ProblemIcon className="text-attention" /> : <FineIcon className="text-fine" />,
-                text: strings.summarySignedIn(hostOf(view.address), view.person.name),
-                attention: needsAttention ? strings.needsAttention : undefined,
-            };
+            return { Icon: PersonIcon, text: strings.summarySignedIn(hostOf(view.address), view.person.name), className: 'text-secondary' };
         case 'unreachable':
-            return { icon: <UnreachableIcon className="text-attention" />, text: strings.summaryUnreachable(hostOf(view.address)) };
+            return { Icon: OfflineIcon, text: strings.summaryUnreachable(hostOf(view.address)), className: 'text-attention-text' };
+        default:
+            return null;
+    }
+}
+
+/** What a signed out or locked application says, in a panel of its own. */
+function stoppedFor(view: SessionView | null): { title: string; problem?: string } | null {
+    switch (view?.state) {
         case 'signedOut':
-            return {
-                icon: <ProblemIcon className={view.problem ? 'text-bad' : 'text-secondary'} />,
-                text: strings.signedOutTitle,
-                problem: view.problem ?? undefined,
-            };
+            return { title: strings.signedOutTitle, problem: view.problem ?? undefined };
         case 'locked':
-            return { icon: <LockIcon className="text-secondary" />, text: strings.lockedTitle };
+            return { title: strings.lockedTitle };
         default:
             return null;
     }
@@ -80,21 +81,19 @@ const isOffline = (view: SessionView | null) => view?.state === 'unreachable' ||
 
 function Counts({ summary }: Readonly<{ summary: SummaryView }>) {
     const { valid, expiring, expired, notInIlm } = summary.counts;
-    const counts: [number | null, string, string][] = [
-        [valid, strings.valid, 'bg-fine'],
-        [expiring, strings.expiringSoon, 'bg-attention'],
-        [expired, strings.expired, 'bg-bad'],
-        [notInIlm, strings.notInIlm, 'bg-wait'],
+    const counts: [number | null, string, Tone][] = [
+        [valid, strings.valid, 'fine'],
+        [expiring, strings.expiringSoon, 'attention'],
+        [expired, strings.expired, 'bad'],
+        [notInIlm, strings.notInIlm, 'wait'],
     ];
     return (
-        <ul aria-label={strings.countsLabel} className="grid grid-flow-col auto-cols-fr gap-s2">
-            {counts.map(([count, label, dot]) =>
+        <ul aria-label={strings.countsLabel} className="grid grid-cols-2 gap-s1">
+            {counts.map(([count, label, tone]) =>
                 count === null ? null : (
-                    <li key={label} className="flex flex-col">
-                        <span className="flex items-center gap-s2 text-title">
-                            <span aria-hidden className={`size-s2 shrink-0 rounded-full ${dot}`} />
-                            {count}
-                        </span>
+                    <li key={label} className="flex items-center gap-s2 rounded-control border border-panel-edge bg-panel px-s2 py-s1">
+                        <StatusDot tone={tone} />
+                        <span className="text-title font-semibold text-primary">{count}</span>
                         <span className="text-caption text-secondary">{label}</span>
                     </li>
                 ),
@@ -137,7 +136,7 @@ function target(item: AttentionItemView): string {
 }
 
 function Item({ item, onResize }: Readonly<{ item: AttentionItemView; onResize: () => void }>) {
-    const { Icon, tone, textTone } = attentionLook(item);
+    const { Icon, tone, detailTone } = attentionLook(item);
     const { progress, renew } = useRenewNow();
     const seen = useRef(progress);
     // What a renewal says changes the height of the content, and the window must follow.
@@ -151,24 +150,23 @@ function Item({ item, onResize }: Readonly<{ item: AttentionItemView; onResize: 
         item.kind === 'notInIlm' || item.kind === 'waiting' || item.kind === 'approval' || item.kind === 'asked' ? null : item;
     const renewable = item.kind === 'expiring' && item.renewable && progress?.kind !== 'working' && progress?.kind !== 'done';
     return (
-        <li className="flex flex-col gap-s1">
-            <div className="flex items-center gap-s1">
+        <li className="flex flex-col border-b border-separator py-s1 last:border-b-0">
+            <div className="flex items-center gap-s2">
                 <button
                     type="button"
                     tabIndex={0}
                     data-item
                     onClick={() => openMainWindow(target(item)).catch(() => undefined)}
-                    className="flex min-w-0 flex-1 items-center gap-s3 rounded-control bg-row-hover px-s3 py-s2 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-s2 rounded-control py-s1 text-left hover:bg-row-hover"
                 >
-                    <Icon aria-hidden className={`size-icon shrink-0 ${tone}`} />
+                    <IconTile icon={Icon} tone={tone} size="small" />
                     <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-body text-primary">{itemTitle(item)}</span>
-                        {certificate && <span className={`text-caption ${textTone}`}>{attentionDetail(certificate)}</span>}
-                        {item.kind === 'waiting' && <span className={`text-caption ${textTone}`}>{waitingDetail(item)}</span>}
-                        {item.kind === 'approval' && <span className={`text-caption ${textTone}`}>{approvalDetail(item)}</span>}
-                        {item.kind === 'asked' && <span className={`text-caption ${textTone}`}>{strings.askedByOrganization}</span>}
+                        <span className="text-body font-semibold text-primary">{itemTitle(item)}</span>
+                        {certificate && <span className={`text-caption ${detailTone}`}>{attentionDetail(certificate)}</span>}
+                        {item.kind === 'waiting' && <span className={`text-caption ${detailTone}`}>{waitingDetail(item)}</span>}
+                        {item.kind === 'approval' && <span className={`text-caption ${detailTone}`}>{approvalDetail(item)}</span>}
+                        {item.kind === 'asked' && <span className={`text-caption ${detailTone}`}>{strings.askedByOrganization}</span>}
                     </span>
-                    <ChevronIcon aria-hidden className="size-icon shrink-0 text-secondary" />
                 </button>
                 {renewable && (
                     <button
@@ -185,7 +183,8 @@ function Item({ item, onResize }: Readonly<{ item: AttentionItemView; onResize: 
                 )}
             </div>
             {progress && progress.kind !== 'busy' && (
-                <div className="px-s3">
+                <div className="flex gap-s2 pb-s1">
+                    <span aria-hidden className="size-control shrink-0" />
                     <RenewStatus progress={progress} />
                 </div>
             )}
@@ -198,8 +197,9 @@ function Standing({
     summary,
     offline,
     linux,
+    needsAttention,
     onResize,
-}: Readonly<{ summary: SummaryView; offline: boolean; linux: boolean; onResize: () => void }>) {
+}: Readonly<{ summary: SummaryView; offline: boolean; linux: boolean; needsAttention: boolean; onResize: () => void }>) {
     const items = linux ? summary.attention.filter((item) => item.kind !== 'approval') : summary.attention;
     const more = items.length - listed;
     let note: string | null = null;
@@ -213,17 +213,18 @@ function Standing({
             <Counts summary={summary} />
             {items.length > 0 && (
                 <div className="flex flex-col gap-s1">
-                    <ul className="flex flex-col gap-s1">
+                    {needsAttention && <p className="text-caption font-semibold text-secondary">{strings.needsAttention}</p>}
+                    <ul className="rounded-panel border border-panel-edge bg-panel px-s2">
                         {items.slice(0, listed).map((item) => (
                             <Item key={itemKey(item)} item={item} onResize={onResize} />
                         ))}
                     </ul>
-                    {more > 0 && <p className="px-s3 text-body text-secondary">{strings.moreAttention(more)}</p>}
+                    {more > 0 && <p className="text-caption text-secondary">{strings.moreAttention(more)}</p>}
                 </div>
             )}
             {note !== null && (
-                <p className="flex items-center gap-s2 text-caption text-secondary">
-                    {offline && <OfflineIcon aria-hidden className="size-icon shrink-0" />}
+                <p className={`flex items-center gap-s2 text-caption ${offline ? 'text-attention-text' : 'text-tertiary'}`}>
+                    {offline && <OfflineIcon aria-hidden className="size-icon-small shrink-0" />}
                     {note}
                 </p>
             )}
@@ -239,12 +240,15 @@ export function TraySummary() {
     // Nothing about the certificates is asked, or shown, while the application is locked or nobody is signed in.
     const open = view?.state === 'signedIn' || view?.state === 'unreachable';
     const summary = useSummary(open);
-    const line = lineFor(
-        view,
-        summary?.attention.some(
+    const needsAttention =
+        view?.state === 'signedIn' &&
+        !view.unreachable &&
+        (summary?.attention.some(
             (item) => item.kind !== 'notInIlm' && item.kind !== 'waiting' && item.kind !== 'approval' && item.kind !== 'asked',
-        ) ?? false,
-    );
+        ) ??
+            false);
+    const line = lineFor(view);
+    const stopped = stoppedFor(view);
     const action = actionFor(view);
 
     // The summary only renders when the session or the details change, and each time its height may differ.
@@ -277,41 +281,55 @@ export function TraySummary() {
     return (
         // The macOS window is transparent with a material of its own; elsewhere the summary paints its surface.
         <div className="min-h-screen w-tray bg-surface text-body text-primary in-data-[os=macos]:bg-transparent">
-            <div ref={content} className="flex flex-col gap-s4 p-s4">
+            <div ref={content} className="flex flex-col gap-s3 px-s4 pt-s4 pb-s2">
                 <header className="flex items-center gap-s3">
-                    <AppIcon aria-hidden className="size-icon shrink-0 text-accent" />
+                    <AppIcon aria-hidden className="size-control shrink-0 text-accent" />
                     <div>
-                        <h1 className="text-title">{info.name}</h1>
+                        <h1 className="text-body font-semibold">{info.name}</h1>
                         <p className="text-caption text-secondary">{strings.version(info.version)}</p>
                     </div>
                 </header>
                 {line && (
-                    <div className="flex items-start gap-s2">
-                        <span aria-hidden className="flex h-lh items-center [&>svg]:size-icon">
-                            {line.icon}
+                    <p className={`flex items-start gap-s2 text-caption ${line.className}`}>
+                        <span aria-hidden className="flex h-lh items-center">
+                            <line.Icon className="size-icon-small shrink-0" />
                         </span>
-                        <div>
-                            <p>{line.text}</p>
-                            {line.problem && <p className="text-caption text-bad">{line.problem}</p>}
-                            {line.attention && <p className="text-caption text-attention-text">{line.attention}</p>}
-                        </div>
+                        {line.text}
+                    </p>
+                )}
+                {stopped && (
+                    <div className="flex flex-col gap-s2 rounded-panel border border-panel-edge bg-panel p-s3">
+                        <p className="text-body font-semibold text-primary">{stopped.title}</p>
+                        {stopped.problem && <p className="text-caption text-secondary">{stopped.problem}</p>}
+                        {action && (
+                            <button
+                                type="button"
+                                tabIndex={0}
+                                onClick={() => action.run().catch(() => undefined)}
+                                className={`${primary} w-full`}
+                            >
+                                {action.label}
+                            </button>
+                        )}
                     </div>
                 )}
                 {open && summary && (
-                    <Standing summary={summary} offline={isOffline(view)} linux={info.platform === 'linux'} onResize={resized} />
+                    <Standing
+                        summary={summary}
+                        offline={isOffline(view)}
+                        linux={info.platform === 'linux'}
+                        needsAttention={needsAttention}
+                        onResize={resized}
+                    />
                 )}
-                <div className="flex flex-col gap-s2">
-                    {action && (
-                        <button type="button" tabIndex={0} onClick={() => action.run().catch(() => undefined)} className={primary}>
-                            {action.label}
-                        </button>
-                    )}
+                <div className="border-t border-separator pt-s2">
                     <button
                         type="button"
                         tabIndex={0}
                         onClick={() => openMainWindow().catch(() => undefined)}
-                        className={action ? secondary : primary}
+                        className="flex h-control w-full items-center gap-s2 rounded-control px-s2 text-body text-primary hover:bg-row-hover"
                     >
+                        <OpenAppIcon aria-hidden className="size-icon shrink-0 text-secondary" />
                         {strings.openApp}
                     </button>
                 </div>

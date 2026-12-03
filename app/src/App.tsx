@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppInfoContext, useAppInfo } from './app-info';
-import { type AppInfo, getAppInfo, type Platform, reportReady, windowLabel } from './bridge';
+import { type AppInfo, getAppInfo, type Platform, reportReady, type SessionView, windowLabel } from './bridge';
 import { Shell } from './components/Shell/Shell';
 import { IlmWaitingContext } from './ilm-waiting';
 import { TraySummary } from './components/TraySummary/TraySummary';
-import { settingsSection, visibleSections } from './sections';
+import { requestsToAct, settingsSection, visibleSections } from './sections';
 import { Settings } from './sections/Settings';
 import { SignIn, UnreachableBanner } from './sections/SignIn';
 import { Unlock } from './sections/Unlock';
@@ -13,10 +13,22 @@ import { useInventory } from './useInventory';
 import { strings } from './strings';
 import { followSystemScheme } from './theme';
 
+type SignedInView = Extract<SessionView, { state: 'signedIn' }>;
+
 /** The shell of a signed-in person; the inventory is read only now, so that the sections can depend on it. */
-function SignedIn({ listings, platform }: Readonly<{ listings: string[]; platform: Platform }>) {
+function SignedIn({ view, platform }: Readonly<{ view: SignedInView; platform: Platform }>) {
     const { inventory } = useInventory();
-    return <Shell sections={visibleSections(listings, platform, inventory)} bottom={settingsSection(platform)} />;
+    const account = view.certificate
+        ? { kind: 'certificate' as const, text: view.certificate }
+        : { kind: 'person' as const, text: view.person.username };
+    return (
+        <Shell
+            sections={visibleSections(view.allowedListings, platform, inventory)}
+            bottom={settingsSection(platform)}
+            account={account}
+            counts={{ requests: requestsToAct(inventory, Date.now()) }}
+        />
+    );
 }
 
 function Main({ platform }: Readonly<{ platform: Platform }>) {
@@ -27,7 +39,7 @@ function Main({ platform }: Readonly<{ platform: Platform }>) {
     }
     switch (view?.state) {
         case 'signedIn':
-            return <SignedIn listings={view.allowedListings} platform={platform} />;
+            return <SignedIn view={view} platform={platform} />;
         case 'signedOut':
         case 'signingIn':
             return <SignIn view={view} />;

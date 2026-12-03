@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, fits, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { attributeField, attributeForm, controlFields, unsupportedForm } from '../../playwright/attributes';
 import { attentionCertificates } from '../../playwright/ilm';
@@ -294,3 +295,86 @@ test('Cancel closes the form, and without custom attributes nothing is left to c
         .toEqual([{ command: 'close_form', args: { id: 'form-1' } }]);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+const sizes = [
+    { width: 1080, height: 720, name: '' },
+    { width: 760, height: 480, name: '-small' },
+];
+
+/** Looks at the open dialog: it is inside the window and nothing of it is cut off; keeps its picture when asked. */
+async function inspect(page: Page, look: (typeof looks)[number], part: string) {
+    const { clipped, inViewport } = await fits(page, page.getByRole('dialog'));
+    expect(clipped).toEqual([]);
+    expect(inViewport).toBe(true);
+    await shoot(page, part, look);
+}
+
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const { width, height, name } of sizes) {
+        const show = async (
+            page: Page,
+            mount: (component: React.ReactElement) => Promise<Locator>,
+            story: Partial<React.ComponentProps<typeof AddToIlmStory>>,
+        ) => {
+            await page.setViewportSize({ width, height });
+            await dress(page, look);
+            await mount(<AddToIlmStory platform={look.os} certificates={certificates} adding={{ choices, results }} {...story} />);
+            await page.getByRole('dialog').waitFor();
+        };
+
+        test(`on ${look.os} in ${look.scheme} the choices and the results fit ${width} by ${height}`, async ({ mount, page }) => {
+            await show(page, mount, {});
+            await inspect(page, look, `add-choosing${name}`);
+
+            await page.getByRole('button', { name: 'Add 3 to ILM' }).click();
+            await expect(page.getByRole('list', { name: 'Results' })).toBeVisible();
+            await inspect(page, look, `add-results${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} the adding, the lack of choices and their failure fit ${width} by ${height}`, async ({
+            mount,
+            page,
+        }) => {
+            await show(page, mount, { adding: { choices, results, delay: 1500 } });
+            await page.getByRole('button', { name: 'Add 3 to ILM' }).click();
+            await expect(page.getByRole('button', { name: 'Adding…' })).toBeVisible();
+            await inspect(page, look, `add-adding${name}`);
+            await page.getByRole('button', { name: 'Close' }).waitFor();
+            await page.getByRole('button', { name: 'Close' }).click();
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+
+            await page.getByRole('button', { name: 'Open' }).click();
+            await page.getByRole('dialog').waitFor();
+            await page.getByRole('button', { name: 'Cancel' }).click();
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+        });
+
+        test(`on ${look.os} in ${look.scheme} no choices and unavailable choices fit ${width} by ${height}`, async ({ mount, page }) => {
+            await show(page, mount, { adding: { choices: { groups: null, raProfiles: null, customAttributes: null }, results } });
+            await inspect(page, look, `add-no-choices${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} choices that ILM cannot give fit ${width} by ${height}`, async ({ mount, page }) => {
+            await show(page, mount, { adding: { refuseChoices: true } });
+            await expect(page.getByRole('alert')).toBeVisible();
+            await inspect(page, look, `add-unavailable${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} the custom attributes and an unsupported one fit ${width} by ${height}`, async ({
+            mount,
+            page,
+        }) => {
+            await show(page, mount, { adding: { choices: withForm(), results } });
+            await inspect(page, look, `add-attributes${name}`);
+        });
+
+        test(`on ${look.os} in ${look.scheme} an attribute ILM's web interface must handle fits ${width} by ${height}`, async ({
+            mount,
+            page,
+        }) => {
+            await show(page, mount, { adding: { choices: withForm(unsupportedForm), results } });
+            await expect(page.getByText('This form needs ILM’s web interface.')).toBeVisible();
+            await inspect(page, look, `add-unsupported${name}`);
+        });
+    }
+}

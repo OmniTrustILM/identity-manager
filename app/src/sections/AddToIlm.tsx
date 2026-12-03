@@ -10,7 +10,7 @@ import {
     type LocalCertificateView,
 } from '../bridge';
 import { AttributeForm, type AttributeState } from '../components/AttributeForm/AttributeForm';
-import { BusyIcon, ExpiredIcon, FineIcon, LockIcon, WarningIcon } from '../design-system/icons';
+import { BusyIcon, ExpiredIcon, FineIcon, WarningIcon } from '../design-system/icons';
 import { Select } from '../components/Switch/Select';
 import { strings } from '../strings';
 
@@ -26,26 +26,49 @@ function resultLook({ outcome, messages }: AddResultView) {
     const reasons = messages.join(' ');
     switch (outcome) {
         case 'addedNotManaged':
-            return { Icon: WarningIcon, tone: 'text-attention', textTone: 'text-attention-text', text: strings.addedNotManaged(reasons) };
+            return {
+                Icon: WarningIcon,
+                tone: 'text-attention',
+                textTone: 'text-attention-text',
+                text: strings.addedNotManaged(reasons),
+            };
         case 'notAdded':
-            return { Icon: ExpiredIcon, tone: 'text-bad', textTone: 'text-bad', text: strings.notAdded(reasons) };
+            return {
+                Icon: ExpiredIcon,
+                tone: 'text-bad',
+                textTone: 'text-bad',
+                text: strings.notAdded(reasons),
+            };
         default:
-            return { Icon: FineIcon, tone: 'text-fine', textTone: 'text-fine', text: strings.added };
+            return {
+                Icon: FineIcon,
+                tone: 'text-fine',
+                textTone: 'text-fine',
+                text: strings.added,
+            };
     }
 }
 
-function Results({ results, certificates }: Readonly<{ results: AddResultView[]; certificates: LocalCertificateView[] }>) {
+function Results({
+    results,
+    certificates,
+}: Readonly<{
+    results: AddResultView[];
+    certificates: LocalCertificateView[];
+}>) {
     return (
-        <ul aria-label={strings.addResults} className="flex flex-col divide-y divide-separator rounded-control border border-separator">
+        <ul aria-label={strings.addResults} className="flex flex-col rounded-panel border border-panel-edge bg-panel px-s3 py-s1">
             {results.map((result) => {
                 const { Icon, tone, textTone, text } = resultLook(result);
                 const name = certificates.find((certificate) => certificate.fingerprint === result.fingerprint)?.name ?? result.fingerprint;
                 return (
-                    <li key={result.fingerprint} className="flex items-start gap-s2 px-s3 py-s2">
-                        <Icon aria-hidden className={`mt-[2px] size-icon shrink-0 ${tone}`} />
+                    <li key={result.fingerprint} className="border-b border-separator py-s2 last:border-b-0">
                         <div className="flex min-w-0 flex-col">
-                            <span className="text-body text-primary">{name}</span>
-                            <span className={`text-caption ${textTone}`}>{text}</span>
+                            <span className="text-body font-semibold text-primary">{name}</span>
+                            <span className={`flex items-start gap-s1 text-caption ${textTone}`}>
+                                <Icon aria-hidden className={`mt-s0 size-icon-small shrink-0 ${tone}`} />
+                                {text}
+                            </span>
                         </div>
                     </li>
                 );
@@ -75,7 +98,7 @@ function Choice({
 }>) {
     return (
         <div className="flex flex-col gap-s1">
-            <label htmlFor={id} className="text-caption font-semibold text-secondary">
+            <label htmlFor={id} className="text-caption text-secondary">
                 {label}
             </label>
             <Select
@@ -105,7 +128,11 @@ export function AddToIlm({
     certificates: requested,
     system,
     onClose,
-}: Readonly<{ certificates: LocalCertificateView[]; system: System; onClose: () => void }>) {
+}: Readonly<{
+    certificates: LocalCertificateView[];
+    system: System;
+    onClose: () => void;
+}>) {
     const [certificates] = useState(requested);
     const titleId = useId();
     const groupId = useId();
@@ -162,12 +189,13 @@ export function AddToIlm({
                     event.preventDefault();
                     onClose();
                 }}
-                className="m-auto box-content flex w-form flex-col gap-s3 rounded-window border border-separator bg-surface p-s5 text-primary backdrop:bg-primary/40"
+                className="m-auto box-content flex w-form flex-col gap-s3 rounded-window border border-separator bg-surface p-s5 text-primary shadow-xl backdrop:bg-primary/40"
             >
                 <h2 id={titleId} className="text-title font-semibold text-primary">
                     {strings.addTitle(certificates.length)}
                 </h2>
-                <p role="alert" className="text-body text-bad">
+                <p role="alert" className="flex items-center gap-s2 text-caption text-bad">
+                    <WarningIcon aria-hidden className="size-icon-small shrink-0" />
                     {strings.choicesUnavailable}
                 </p>
                 <div className="flex justify-end">
@@ -258,7 +286,7 @@ export function AddToIlm({
                     close();
                 }
             }}
-            className="m-auto box-content flex max-h-[85vh] w-form flex-col gap-s3 overflow-auto rounded-window border border-separator bg-surface p-s5 text-primary backdrop:bg-primary/40"
+            className="m-auto box-content flex max-h-[85vh] w-form flex-col gap-s3 overflow-auto rounded-window border border-separator bg-surface p-s5 text-primary shadow-xl backdrop:bg-primary/40"
         >
             <h2 id={titleId} className="text-title font-semibold text-primary">
                 {strings.addTitle(certificates.length)}
@@ -266,38 +294,39 @@ export function AddToIlm({
             {phase.kind === 'done' ? (
                 <>
                     <Results results={phase.results} certificates={certificates} />
-                    <button ref={primaryButton} tabIndex={0} type="button" onClick={onClose} className={`${primary} w-full`}>
-                        {strings.close}
-                    </button>
+                    <div className="flex justify-end">
+                        <button ref={primaryButton} tabIndex={0} type="button" onClick={onClose} className={primary}>
+                            {strings.close}
+                        </button>
+                    </div>
                 </>
             ) : (
                 <>
-                    <p className="flex items-center gap-s1 text-body text-secondary">
-                        <LockIcon aria-hidden className="size-icon shrink-0" />
-                        {strings.keysStayHere(system)}
-                    </p>
+                    <p className="text-body text-secondary">{strings.keysStayHere(system)}</p>
                     <div className="-mx-s1 flex min-h-0 flex-1 flex-col gap-s3 overflow-y-auto px-s1">
-                        <fieldset
-                            disabled={busy}
-                            className="flex flex-col divide-y divide-separator rounded-control border border-separator"
-                        >
-                            <legend className="sr-only">{strings.certificatesToAdd}</legend>
-                            {certificates.map((certificate) => (
-                                <label key={certificate.fingerprint} className="flex items-start gap-s2 px-s3 py-s2">
-                                    <input
-                                        type="checkbox"
-                                        checked={checked.has(certificate.fingerprint)}
-                                        onChange={(event) => toggle(certificate.fingerprint, event.target.checked)}
-                                        className="mt-[3px] size-icon shrink-0 accent-accent"
-                                    />
-                                    <span className="flex min-w-0 flex-col text-body text-primary">
-                                        {certificate.name}
-                                        <span className="text-caption text-secondary">
-                                            {certificate.issuerName}, {strings.expiresDate(strings.date(certificate.notAfter))}
+                        <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col gap-s1 border-0 p-0">
+                            <legend className="mb-s1 p-0 text-caption text-secondary">{strings.certificatesToAdd}</legend>
+                            <div className="flex flex-col rounded-panel border border-panel-edge bg-panel px-s3 py-s1">
+                                {certificates.map((certificate) => (
+                                    <label
+                                        key={certificate.fingerprint}
+                                        className="flex items-start gap-s2 border-b border-separator py-s2 last:border-b-0"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={checked.has(certificate.fingerprint)}
+                                            onChange={(event) => toggle(certificate.fingerprint, event.target.checked)}
+                                            className="mt-s0 size-icon shrink-0 accent-accent"
+                                        />
+                                        <span className="flex min-w-0 flex-col text-body font-semibold text-primary">
+                                            {certificate.name}
+                                            <span className="text-caption font-normal text-secondary">
+                                                {certificate.issuerName}, {strings.expiresDate(strings.date(certificate.notAfter))}
+                                            </span>
                                         </span>
-                                    </span>
-                                </label>
-                            ))}
+                                    </label>
+                                ))}
+                            </div>
                         </fieldset>
                         {choices.groups && (
                             <Choice

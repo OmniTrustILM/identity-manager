@@ -11,6 +11,12 @@
     --im-titlebar-inset: 28px;
     --im-select-width: 128px;
     --im-opacity-disabled: 0.4;
+    --im-space-0: 2px;
+    --im-radius-pill: 999px;
+    --im-font-weight-semibold: 600;
+    --im-size-tile-icon: 18px;
+    --im-size-tile-icon-large: 26px;
+    --im-icon-size-small: 13px;
 }
 
 /* Colours are written light first; each has a "-dark" twin that the scheme rules below swap in. */
@@ -24,6 +30,7 @@
     --im-radius-window: 10px;
     --im-control-height: 28px;
     --im-form-width: 340px;
+    --im-dialog-width: 440px;
     --im-wizard-width: 560px;
     --im-wizard-height: 560px;
     --im-button-height: 32px;
@@ -34,6 +41,15 @@
     --im-switch-thumb: 18px;
     --im-switch-pad: 1px;
     --im-switch-travel: 16px;
+    --im-font-size-title2: 17px;
+    --im-size-tile: 38px;
+    --im-size-tile-large: 52px;
+    --im-radius-tile: 10px;
+    --im-radius-tile-large: 13px;
+    --im-radius-panel: 10px;
+    --im-size-dot: 7px;
+    --im-size-label-column: 135px;
+    --im-size-label-column-compact: 84px;
 
     --im-color-surface: #ffffff;
     --im-color-sidebar: #ececec;
@@ -63,6 +79,18 @@
     --im-color-input-edge: #0000001a;
     --im-color-button: #f2f2f2;
     --im-color-button-edge: #d9d9d9;
+    --im-color-panel: #f6f6f8;
+    --im-color-panel-edge: #0000000d;
+    --im-color-accent-tint: #007aff1c;
+    --im-color-status-fine-tint: #1a74311c;
+    --im-color-status-attention-tint: #ff950024;
+    --im-color-status-wait-tint: #8e8e931c;
+    --im-color-status-bad-tint: #c8101c1c;
+    --im-color-pill-accent: #0064d1;
+    --im-color-pill-fine: #1a7431;
+    --im-color-pill-attention: #c53300;
+    --im-color-pill-wait: #696969;
+    --im-color-pill-bad: #c8101c;
 
     --im-color-surface-dark: #1e1e1e;
     --im-color-sidebar-dark: #2a2a2a;
@@ -92,6 +120,18 @@
     --im-color-input-edge-dark: #ffffff1a;
     --im-color-button-dark: #2f2f2f;
     --im-color-button-edge-dark: #444444;
+    --im-color-panel-dark: #262628;
+    --im-color-panel-edge-dark: #ffffff0f;
+    --im-color-accent-tint-dark: #0a84ff2e;
+    --im-color-status-fine-tint-dark: #30d15826;
+    --im-color-status-attention-tint-dark: #ff9f0a26;
+    --im-color-status-wait-tint-dark: #98989d26;
+    --im-color-status-bad-tint-dark: #ff827926;
+    --im-color-pill-accent-dark: #45a2ff;
+    --im-color-pill-fine-dark: #30d158;
+    --im-color-pill-attention-dark: #ff9f0a;
+    --im-color-pill-wait-dark: #a0a0a0;
+    --im-color-pill-bad-dark: #ff8279;
 }
 
 [data-os="windows"] {
@@ -104,6 +144,8 @@
     --im-radius-window: 8px;
     --im-control-height: 32px;
     --im-form-width: 380px;
+    --im-dialog-width: 440px;
+    --im-wizard-width: 560px;
     --im-button-height: 36px;
     --im-focus-width: 2px;
     --im-focus-offset: 2px;
@@ -112,6 +154,15 @@
     --im-switch-thumb: 12px;
     --im-switch-pad: 3px;
     --im-switch-travel: 20px;
+    --im-font-size-title2: 20px;
+    --im-size-tile: 40px;
+    --im-size-tile-large: 56px;
+    --im-radius-tile: 6px;
+    --im-radius-tile-large: 8px;
+    --im-radius-panel: 8px;
+    --im-size-dot: 8px;
+    --im-size-label-column: 150px;
+    --im-size-label-column-compact: 96px;
 
     --im-color-surface: #fbfbfb;
     --im-color-sidebar: #f3f3f3;
@@ -141,6 +192,18 @@
     --im-color-input-edge: #e0e0e0;
     --im-color-button: #f1f1f1;
     --im-color-button-edge: #e0e0e0;
+    --im-color-panel: #ffffff;
+    --im-color-panel-edge: #0000000f;
+    --im-color-accent-tint: #005fb81c;
+    --im-color-status-fine-tint: #0d720d1c;
+    --im-color-status-attention-tint: #9d5d0024;
+    --im-color-status-wait-tint: #5f5f5f1c;
+    --im-color-status-bad-tint: #bd26191c;
+    --im-color-pill-accent: #005fb8;
+    --im-color-pill-fine: #0d720d;
+    --im-color-pill-attention: #8d5400;
+    --im-color-pill-wait: #5f5f5f;
+    --im-color-pill-bad: #bd2619;
 
     --im-color-surface-dark: #272727;
     --im-color-sidebar-dark: #202020;
@@ -170,6 +233,18 @@
     --im-color-input-edge-dark: #3a3a3a;
     --im-color-button-dark: #333333;
     --im-color-button-edge-dark: #3a3a3a;
+    --im-color-panel-dark: #2d2d2d;
+    --im-color-panel-edge-dark: #ffffff12;
+    --im-color-accent-tint-dark: #60cdff2e;
+    --im-color-status-fine-tint-dark: #6ccb5f26;
+    --im-color-status-attention-tint-dark: #fce10026;
+    --im-color-status-wait-tint-dark: #9d9d9d26;
+    --im-color-status-bad-tint-dark: #ff99a426;
+    --im-color-pill-accent-dark: #60cdff;
+    --im-color-pill-fine-dark: #6ccb5f;
+    --im-color-pill-attention-dark: #fce100;
+    --im-color-pill-wait-dark: #cfcfcf;
+    --im-color-pill-bad-dark: #ff99a4;
 }
 
 [data-os="linux"] {
@@ -182,6 +257,8 @@
     --im-radius-window: 12px;
     --im-control-height: 34px;
     --im-form-width: 380px;
+    --im-dialog-width: 440px;
+    --im-wizard-width: 560px;
     --im-button-height: 38px;
     --im-focus-width: 2px;
     --im-focus-offset: 2px;
@@ -190,6 +267,15 @@
     --im-switch-thumb: 20px;
     --im-switch-pad: 2px;
     --im-switch-travel: 20px;
+    --im-font-size-title2: 18px;
+    --im-size-tile: 40px;
+    --im-size-tile-large: 56px;
+    --im-radius-tile: 10px;
+    --im-radius-tile-large: 13px;
+    --im-radius-panel: 12px;
+    --im-size-dot: 8px;
+    --im-size-label-column: 150px;
+    --im-size-label-column-compact: 96px;
 
     --im-color-surface: #fafafb;
     --im-color-sidebar: #ebebed;
@@ -219,6 +305,18 @@
     --im-color-input-edge: #00000000;
     --im-color-button: #dcdcdc;
     --im-color-button-edge: #00000000;
+    --im-color-panel: #ffffff;
+    --im-color-panel-edge: #0000001a;
+    --im-color-accent-tint: #3584e41c;
+    --im-color-status-fine-tint: #136c3b1c;
+    --im-color-status-attention-tint: #e5a50a24;
+    --im-color-status-wait-tint: #77767b1c;
+    --im-color-status-bad-tint: #b81a261c;
+    --im-color-pill-accent: #2863ab;
+    --im-color-pill-fine: #136c3b;
+    --im-color-pill-attention: #855d00;
+    --im-color-pill-wait: #5e5e62;
+    --im-color-pill-bad: #b81a26;
 
     --im-color-surface-dark: #222226;
     --im-color-sidebar-dark: #2e2e32;
@@ -248,6 +346,18 @@
     --im-color-input-edge-dark: #00000000;
     --im-color-button-dark: #3d3d40;
     --im-color-button-edge-dark: #00000000;
+    --im-color-panel-dark: #2a2a2e;
+    --im-color-panel-edge-dark: #ffffff14;
+    --im-color-accent-tint-dark: #3584e42e;
+    --im-color-status-fine-tint-dark: #57e38926;
+    --im-color-status-attention-tint-dark: #f8e45c26;
+    --im-color-status-wait-tint-dark: #9a999626;
+    --im-color-status-bad-tint-dark: #ff8a7526;
+    --im-color-pill-accent-dark: #74aaec;
+    --im-color-pill-fine-dark: #57e389;
+    --im-color-pill-attention-dark: #f8e45c;
+    --im-color-pill-wait-dark: #c0bfbc;
+    --im-color-pill-bad-dark: #ff8a75;
 }
 
 /* data-theme, when present, wins over the system setting; without it the media query decides. */
@@ -281,6 +391,18 @@
         --im-color-input-edge: var(--im-color-input-edge-dark);
         --im-color-button: var(--im-color-button-dark);
         --im-color-button-edge: var(--im-color-button-edge-dark);
+        --im-color-panel: var(--im-color-panel-dark);
+        --im-color-panel-edge: var(--im-color-panel-edge-dark);
+        --im-color-accent-tint: var(--im-color-accent-tint-dark);
+        --im-color-status-fine-tint: var(--im-color-status-fine-tint-dark);
+        --im-color-status-attention-tint: var(--im-color-status-attention-tint-dark);
+        --im-color-status-wait-tint: var(--im-color-status-wait-tint-dark);
+        --im-color-status-bad-tint: var(--im-color-status-bad-tint-dark);
+        --im-color-pill-accent: var(--im-color-pill-accent-dark);
+        --im-color-pill-fine: var(--im-color-pill-fine-dark);
+        --im-color-pill-attention: var(--im-color-pill-attention-dark);
+        --im-color-pill-wait: var(--im-color-pill-wait-dark);
+        --im-color-pill-bad: var(--im-color-pill-bad-dark);
     }
 }
 
@@ -313,4 +435,16 @@
     --im-color-input-edge: var(--im-color-input-edge-dark);
     --im-color-button: var(--im-color-button-dark);
     --im-color-button-edge: var(--im-color-button-edge-dark);
+    --im-color-panel: var(--im-color-panel-dark);
+    --im-color-panel-edge: var(--im-color-panel-edge-dark);
+    --im-color-accent-tint: var(--im-color-accent-tint-dark);
+    --im-color-status-fine-tint: var(--im-color-status-fine-tint-dark);
+    --im-color-status-attention-tint: var(--im-color-status-attention-tint-dark);
+    --im-color-status-wait-tint: var(--im-color-status-wait-tint-dark);
+    --im-color-status-bad-tint: var(--im-color-status-bad-tint-dark);
+    --im-color-pill-accent: var(--im-color-pill-accent-dark);
+    --im-color-pill-fine: var(--im-color-pill-fine-dark);
+    --im-color-pill-attention: var(--im-color-pill-attention-dark);
+    --im-color-pill-wait: var(--im-color-pill-wait-dark);
+    --im-color-pill-bad: var(--im-color-pill-bad-dark);
 }
