@@ -367,7 +367,7 @@ test('the chart has twelve bars with their count and month, the current month fi
     expect(container.querySelector('ol[aria-label]')?.getAttribute('aria-label')).toBe(strings.expiryChartLabel);
     expect(bars()).toHaveLength(12);
     expect(bars().map((bar) => bar.textContent)).toEqual(
-        [0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count || ''}${month(index)}`),
+        [0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count}${month(index)}`),
     );
     expect(bars()[0]?.querySelector('.font-semibold')?.textContent).toBe(month(0));
     const heights = bars().map((bar) => barOf(bar)?.style.height ?? null);
@@ -381,13 +381,14 @@ test('a small share still has a bar that can be seen', async () => {
     expect(bars().map((bar) => barOf(bar)?.style.height)[1]).toBe('4px');
 });
 
-test('a chart with nothing in it has the months but no bars and no zero labels', async () => {
+test('a chart with nothing in it has the months but no bars, and its zeros only for screen readers', async () => {
     summary = stand([], { months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
     await render();
 
     expect(bars()).toHaveLength(12);
     expect(bars().map(barOf)).toEqual(Array(12).fill(null));
-    expect(bars().map((bar) => bar.textContent)).toEqual(Array.from({ length: 12 }, (_, index) => month(index)));
+    expect(bars().map((bar) => bar.textContent)).toEqual(Array.from({ length: 12 }, (_, index) => `0${month(index)}`));
+    expect(bars().map((bar) => bar.querySelector('.sr-only')?.textContent)).toEqual(Array(12).fill('0'));
 });
 
 test('the months start from the one the summary was computed in, across the year', async () => {

@@ -208,7 +208,7 @@ function Chart({ summary }: Readonly<{ summary: SummaryView }>) {
                                 className="flex flex-col items-center justify-end gap-s1"
                                 style={{ height: `calc(${barMax}px + 1lh + var(--spacing-s1))` }}
                             >
-                                {count > 0 && (
+                                {count > 0 ? (
                                     <>
                                         <span className="font-semibold text-primary">{count}</span>
                                         <span
@@ -217,6 +217,8 @@ function Chart({ summary }: Readonly<{ summary: SummaryView }>) {
                                             style={{ height: Math.max((count / most) * barMax, 4) }}
                                         />
                                     </>
+                                ) : (
+                                    <span className="sr-only">{count}</span>
                                 )}
                             </span>
                             <span className={index === 0 ? 'font-semibold text-primary' : 'text-secondary'}>{strings.month(at)}</span>

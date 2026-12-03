@@ -110,7 +110,7 @@ test('the chart is a list of twelve months with their counts as text, the curren
     const names = Array.from({ length: 12 }, (_, index) =>
         new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date(now.getFullYear(), now.getMonth() + index, 1)),
     );
-    await expect(months).toHaveText([0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count || ''}${names[index]}`));
+    await expect(months).toHaveText([0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count}${names[index]}`));
     await expect(page.getByRole('list', { name: 'Certificates expiring soon' }).getByRole('listitem')).toHaveText([
         /^vpn\.example\.com expires on .*, in 13 days$/,
         /^Alex Novak expires on .*, in 29 days$/,
@@ -282,13 +282,14 @@ test('a certificate that cannot be renewed has no Renew', async ({ mount, page }
     await expect(page.getByRole('button', { name: /^Renew / })).toHaveCount(0);
 });
 
-test('a chart with no expiries has no bars and no zero labels', async ({ mount, page }) => {
+test('a chart with no expiries has no bars, and its zeros only for screen readers', async ({ mount, page }) => {
     await open(page, mount, 'macos', 'light', { summary: summary([revokedOnly], { months: Array(12).fill(0) as never }) });
 
     const months = page.getByRole('list', { name: 'Certificates expiring in each of the next 12 months' });
     await expect(months.getByRole('listitem')).toHaveCount(12);
     await expect(months.locator('[aria-hidden]')).toHaveCount(0);
-    await expect(months).not.toContainText('0');
+    await expect(months.getByText('0', { exact: true })).toHaveCount(12);
+    await expect(months.locator('.sr-only')).toHaveText(Array(12).fill('0'));
 });
 
 const proof = [
