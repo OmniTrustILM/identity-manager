@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { ilmCertificate, inDays, inventory, summary } from '../../playwright/ilm';
 import { CertificatesStory, UnreachableStory } from '../../playwright/stories';
@@ -65,9 +66,9 @@ for (const os of ['macos', 'windows'] as const) {
 
             const measured = await page.evaluate(() => {
                 const main = document.querySelector('main') as HTMLElement;
-                const expired = [...document.querySelectorAll('[role="option"] span')].find((span) =>
-                    span.textContent?.startsWith('Expired'),
-                );
+                const expired = [...document.querySelectorAll('[role="option"] span')]
+                    .reverse()
+                    .find((span) => span.textContent?.startsWith('Expired'));
                 const selected = document.querySelector('[aria-selected="true"]') as HTMLElement;
                 return {
                     surface: getComputedStyle(main).backgroundColor,
@@ -142,11 +143,11 @@ test('on a wide window the detail sits beside the list', async ({ mount, page })
     expect(detail.x).toBeGreaterThanOrEqual(list.x + list.width);
 });
 
-test('on a narrow window the detail sits below the list', async ({ mount, page }) => {
+test('on a narrow window the detail still sits beside the list', async ({ mount, page }) => {
     await open(page, mount, 'macos', 'light', 560);
 
     const { list, detail } = await placement(page);
-    expect(detail.y).toBeGreaterThanOrEqual(list.y + list.height);
+    expect(detail.x).toBeGreaterThanOrEqual(list.x + list.width);
 });
 
 const managed = ilmCertificate('CLIENT1', { raProfile: { uuid: 'ra', name: 'Client certificates' } });
@@ -166,7 +167,7 @@ for (const os of ['macos', 'windows'] as const) {
     for (const scheme of ['light', 'dark'] as const) {
         test(`on ${os} in ${scheme} Managed by ILM is in the fine colour and Not in ILM is quieter`, async ({ mount, page }) => {
             await open(page, mount, os, scheme, 1000, list, { inventory: known() });
-            await expect(page.getByText('Managed by ILM', { exact: true })).toBeVisible();
+            await expect(page.getByRole('listbox').getByText('Managed by ILM', { exact: true })).toBeVisible();
 
             const colours = await page.evaluate(() => {
                 const colour = (text: string) => {
@@ -176,7 +177,9 @@ for (const os of ['macos', 'windows'] as const) {
                 return {
                     managed: colour('Managed by ILM'),
                     absent: colour('Not in ILM'),
-                    sizes: [...document.querySelectorAll('[role="option"] svg')].map((icon) => icon.getBoundingClientRect().width),
+                    sizes: [...document.querySelectorAll('[role="option"] svg')]
+                        .filter((icon) => !icon.closest('[data-size]'))
+                        .map((icon) => icon.getBoundingClientRect().width),
                 };
             });
             expect(colours.managed).toBe(fine[os][scheme]);
@@ -265,7 +268,7 @@ for (const os of ['macos', 'windows'] as const) {
             await expect(row.getByText('Revoked in ILM')).toHaveCSS('color', bad[os][scheme]);
             const detail = page.getByRole('region', { name: 'CLIENT1' });
             await expect(detail.getByText('Revoked', { exact: true }).last()).toHaveCSS('color', bad[os][scheme]);
-            await expect(detail.getByText('Revoked in ILM')).toHaveCount(2);
+            await expect(detail.getByText('Revoked in ILM')).toHaveCount(3);
             await expect(detail.getByText('Can sign in to ILM')).toHaveCount(0);
             await expect(detail.getByRole('button', { name: 'Make this my sign-in certificate' })).toHaveCount(0);
         });
@@ -415,7 +418,9 @@ for (const os of ['macos', 'windows'] as const) {
 
             const colours = await page.evaluate(() => {
                 const colour = (text: string) => {
-                    const found = [...document.querySelectorAll('[role="option"] span')].find((span) => span.textContent?.startsWith(text));
+                    const found = [...document.querySelectorAll('[role="option"] span')]
+                        .reverse()
+                        .find((span) => span.textContent?.startsWith(text));
                     return found && getComputedStyle(found).color;
                 };
                 return { soon: colour('Expires in 12'), later: colour('Expires in 212'), expired: colour('Expired') };
@@ -424,10 +429,7 @@ for (const os of ['macos', 'windows'] as const) {
             expect(colours.later).not.toBe(colours.soon);
             expect(colours.expired).toBe(bad[os][scheme]);
             await page.getByRole('option', { name: /^Soon/ }).click();
-            await expect(page.getByRole('heading', { name: 'Soon', level: 2 }).locator('xpath=following-sibling::p')).toHaveCSS(
-                'color',
-                attentionColour[os][scheme],
-            );
+            await expect(page.locator('section .rounded-pill').first()).toHaveClass(/text-pill-attention/);
         });
     }
 }
@@ -493,8 +495,8 @@ for (const os of ['macos', 'windows'] as const) {
                 await open(page, mount, os, scheme, 1000, certificates);
 
                 const cells = await page.evaluate(() =>
-                    [...document.querySelectorAll('[role="option"]')].map(
-                        (row) => row.querySelectorAll('span.text-secondary')[1]?.textContent,
+                    [...document.querySelectorAll('[role="option"]')].map((row) =>
+                        row.querySelectorAll('[title]')[1]?.textContent?.split('\u00a0· ').pop(),
                     ),
                 );
                 expect(cells).toEqual(expectedCells[name]);
@@ -504,7 +506,7 @@ for (const os of ['macos', 'windows'] as const) {
         test(`on ${os} in ${scheme} the detail of a smart-card certificate names the card`, async ({ mount, page }) => {
             await open(page, mount, os, scheme, 1000, cardLists['one card']);
 
-            await expect(page.locator('section').getByText('Smart card · YubiKey 5 NFC')).toBeVisible();
+            await expect(page.locator('dd').getByText('Smart card · YubiKey 5 NFC')).toBeVisible();
         });
     }
 }
@@ -735,3 +737,133 @@ test('a revocation waiting for approval is told from the view, with Revoke… of
     await expect(page.getByRole('status').filter({ hasText: 'Revocation waiting for approval' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Revoke…' })).toBeDisabled();
 });
+
+const proofNames: [string, Partial<LocalCertificateView>][] = [
+    ['admin', {}],
+    ['cd646262-5a70-4cd3-9f1e-2b7a6c0d51aa', {}],
+    ['CLIENT1', { uses: [] }],
+    ['demo220', { uses: [{ kind: 'serverAuth' }] }],
+    ['demo220', { uses: [{ kind: 'serverAuth' }] }],
+    ['demo220', { uses: [{ kind: 'serverAuth' }] }],
+    ['id-test', { uses: [{ kind: 'serverAuth' }] }],
+    ['id-test', { uses: [{ kind: 'serverAuth' }] }],
+    ['id-test', { uses: [{ kind: 'serverAuth' }] }],
+    ['id-test', { uses: [{ kind: 'serverAuth' }] }],
+    ['im-contractor-mac-1', {}],
+    ['im-contractor-mac-2', {}],
+    ['im-contractor-se', { location: 'secureEnclave' }],
+    ['localhost', { uses: [{ kind: 'serverAuth' }] }],
+    ['old-vpn', { notAfter: Date.now() - 30 * day }],
+    ['piv-auth', { location: 'smartCard' }],
+    ['smime-test', { uses: [{ kind: 'emailProtection' }] }],
+    ['vpn-client', {}],
+    ['web-dev', { uses: [{ kind: 'serverAuth' }] }],
+    ['wifi-8021x', {}],
+    ['tpm-key', { location: 'tpm' }],
+    ['soft-key', { location: 'software' }],
+    ['unknown-store', { location: 'unknown' }],
+];
+const proofList = proofNames.map(([name, over], index) =>
+    certificate(name, {
+        fingerprint: `${index.toString(16).padStart(2, '0')}:3F:9A:C1:07:5B:E2:48`,
+        serial: `04:09:04:9A:D0:E6:6B:90:BA:0C:25:43:8E:2F:FD:89:36:C2:CC:${index}`,
+        issuerName: 'CN=DemoClientSubCA_2307RSA, O=3Key Company s.r.o.',
+        ...over,
+    }),
+);
+const proofInventory = () =>
+    inventory({
+        checked: proofList.map((item) => item.fingerprint),
+        matches: {
+            [proofList[10]!.fingerprint]: ilmCertificate('im-contractor-mac-1', { state: 'revoked' }),
+            [proofList[11]!.fingerprint]: ilmCertificate('im-contractor-mac-2', { raProfile: { uuid: 'ra', name: 'im-contractor-mtls' } }),
+        },
+        signIn: proofList[11]!.fingerprint,
+    });
+const proofSummary = summary([
+    { kind: 'expiring', fingerprint: proofList[13]!.fingerprint, name: 'localhost', days: 12, on: inDays(12), renewable: false },
+]);
+const sidebar = 220;
+
+for (const size of [
+    { width: 1080, height: 720 },
+    { width: 760, height: 480 },
+]) {
+    for (const look of looks.filter(({ os }) => os !== 'linux')) {
+        test(`23 certificates at ${size.width} × ${size.height} on ${look.os} in ${look.scheme} fit without scrolling sideways`, async ({
+            mount,
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await dress(page, look);
+            await mount(
+                <CertificatesStory
+                    platform={look.os}
+                    certificates={proofList}
+                    width={size.width - sidebar}
+                    inventory={proofInventory()}
+                    summary={proofSummary}
+                />,
+            );
+            await page.getByRole('option').first().waitFor();
+
+            await expect(page.getByRole('option')).toHaveCount(proofList.length);
+            const overflow = await page.evaluate(() => {
+                const main = document.querySelector('main') as HTMLElement;
+                const root = main.firstElementChild as HTMLElement;
+                return { main: main.scrollWidth - main.clientWidth, root: root.scrollWidth - root.clientWidth };
+            });
+            expect(overflow.main).toBeLessThanOrEqual(0);
+            expect(overflow.root).toBeLessThanOrEqual(0);
+            const rows = await page
+                .getByRole('option')
+                .evaluateAll((options) =>
+                    options.map((option) =>
+                        [...option.querySelectorAll('span')].every(
+                            (span) => span.getBoundingClientRect().right <= option.getBoundingClientRect().right,
+                        ),
+                    ),
+                );
+            expect(rows.every(Boolean)).toBe(true);
+            await shoot(page, `certificates-list-${size.width}`, look);
+        });
+    }
+}
+
+const renewalShots: [string, Partial<RenewalView>, (page: Page) => Promise<void>][] = [
+    ['on', {}, async () => undefined],
+    [
+        'refused',
+        {},
+        async (page) => {
+            await page.getByRole('button', { name: 'Renew now' }).click();
+            await expect(page.getByRole('alert')).toBeVisible();
+        },
+    ],
+    ['replaced', { renewable: false, replaced: true, replacedOn: Date.now() - 3 * day, replacedBy: 'x' }, async () => undefined],
+];
+
+for (const look of [
+    { os: 'macos', scheme: 'light' },
+    { os: 'windows', scheme: 'dark' },
+] as const) {
+    for (const [state, over, act] of renewalShots) {
+        test(`the Renewal group, ${state}, on ${look.os} in ${look.scheme}`, async ({ mount, page }) => {
+            await page.setViewportSize({ width: 1080, height: 1100 });
+            await dress(page, look);
+            await mount(
+                <CertificatesStory
+                    platform={look.os}
+                    certificates={[renewable]}
+                    width={860}
+                    inventory={withRenewal(over)}
+                    renewing={state === 'refused' ? { refuse: 'Failed to submit certificate request for certificate rekey' } : undefined}
+                />,
+            );
+            await page.getByRole('option').first().waitFor();
+            await act(page);
+            await expect(renewalGroup(page)).toBeVisible();
+            await shoot(page, `certificates-renewal-${state}`, look);
+        });
+    }
+}

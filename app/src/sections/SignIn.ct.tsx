@@ -1,6 +1,6 @@
-import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, fits, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { SignInStory } from '../../playwright/stories';
 import type { CertificateChoice, Platform, ProviderChoice, SessionView } from '../bridge';
@@ -8,7 +8,6 @@ import type { CertificateChoice, Platform, ProviderChoice, SessionView } from '.
 type Scheme = 'light' | 'dark';
 type Idle = Extract<SessionView, { state: 'signedOut' }>;
 
-const shots = process.env.SIGN_IN_SHOTS;
 const idle: Idle = { state: 'signedOut', address: 'ilm.example.com', locked: false, problem: null, again: false };
 const managed: Idle = { ...idle, locked: true };
 const failed: Idle = { ...idle, problem: 'This ILM does not publish how to sign in' };
@@ -18,30 +17,10 @@ const providers: ProviderChoice[] = [
     { id: '2', name: 'Okta' },
 ];
 
-const surfaces: Record<Platform, Record<Scheme, string>> = {
-    macos: { light: 'rgb(255, 255, 255)', dark: 'rgb(30, 30, 30)' },
-    windows: { light: 'rgb(251, 251, 251)', dark: 'rgb(39, 39, 39)' },
-    linux: { light: 'rgb(250, 250, 251)', dark: 'rgb(34, 34, 38)' },
-};
 const accents: Record<Platform, Record<Scheme, string>> = {
     macos: { light: 'rgb(0, 122, 255)', dark: 'rgb(10, 132, 255)' },
     windows: { light: 'rgb(0, 95, 184)', dark: 'rgb(96, 205, 255)' },
     linux: { light: 'rgb(53, 132, 228)', dark: 'rgb(53, 132, 228)' },
-};
-const buttons: Record<Platform, Record<Scheme, string>> = {
-    macos: { light: 'rgb(242, 242, 242)', dark: 'rgb(47, 47, 47)' },
-    windows: { light: 'rgb(241, 241, 241)', dark: 'rgb(51, 51, 51)' },
-    linux: { light: 'rgb(220, 220, 220)', dark: 'rgb(61, 61, 64)' },
-};
-const metrics: Record<Platform, { form: number; field: number; button: number; title: string }> = {
-    macos: { form: 340, field: 28, button: 32, title: '22px' },
-    windows: { form: 380, field: 32, button: 36, title: '28px' },
-    linux: { form: 380, field: 34, button: 38, title: '24px' },
-};
-const sizes: Record<Platform, { width: number; height: number }> = {
-    macos: { width: 521, height: 381 },
-    windows: { width: 761, height: 409 },
-    linux: { width: 761, height: 395 },
 };
 
 const certificateEntry: ProviderChoice = { id: 'certificate', name: 'Certificate on this computer' };
@@ -71,15 +50,20 @@ type Story = {
     again?: ProviderChoice[];
 };
 
+const width = 520;
+// The frames of Windows include the title bar of the system, which is not the page's.
+const titleBar = 32;
+
 async function open(
     page: Page,
     mount: (component: React.ReactElement) => Promise<Locator>,
     os: Platform,
     scheme: Scheme,
     story: Story = { view: idle },
+    height = 460,
 ) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await page.setViewportSize(sizes[os]);
+    await page.setViewportSize({ width, height });
     await page.evaluate((system) => {
         document.documentElement.dataset.os = system;
     }, os);
@@ -87,168 +71,166 @@ async function open(
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
-async function shoot(page: Page, name: string) {
-    if (shots) {
-        mkdirSync(shots, { recursive: true });
-        await page.screenshot({ path: `${shots}/${name}.png` });
-    }
+/** No sideways scroll, nothing below the window, every control inside the content. */
+async function fitsWindow(page: Page, height: number) {
+    const { clipped, inViewport } = await fits(page, page.getByRole('main'));
+    expect(clipped).toEqual([]);
+    const tall = await page.getByRole('main').evaluate((main) => main.getBoundingClientRect().height);
+    expect(inViewport).toBe(true);
+    expect(tall).toBeLessThanOrEqual(height + 1);
+    const sizes = await page.evaluate(() => ({
+        across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        down: document.documentElement.scrollHeight - window.innerHeight,
+    }));
+    expect(sizes.across).toBeLessThanOrEqual(0);
+    expect(sizes.down).toBeLessThanOrEqual(0);
+    expect(height).toBeGreaterThan(0);
 }
 
-const style = (locator: Locator, property: string) =>
-    locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
-const box = async (locator: Locator) => (await locator.boundingBox()) ?? { width: 0, height: 0 };
+const refused = 'ILM does not know this certificate. It must be your sign-in certificate in ILM.';
+const withCertificate = [...providers, certificateEntry];
 
-for (const os of ['macos', 'windows', 'linux'] as const) {
-    for (const scheme of ['light', 'dark'] as const) {
-        const want = metrics[os];
-        const common = async (page: Page) => {
-            await expect(page.getByRole('main')).toHaveCSS('background-color', surfaces[os][scheme]);
-            expect(await style(page.getByRole('heading', { level: 1 }), 'font-size')).toBe(want.title);
-        };
+type State = {
+    name: string;
+    height: number;
+    story: Story;
+    reach: (page: Page) => Promise<void>;
+    heading: string;
+    buttons: string[];
+};
 
-        test(`on ${os} in ${scheme} Connect is as designed`, async ({ mount, page }) => {
-            await open(page, mount, os, scheme);
+const proceed = async (page: Page) => {
+    await page.getByRole('button', { name: 'Continue' }).click();
+};
 
-            await expect(page.getByRole('heading', { level: 1, name: 'Connect to your ILM' })).toBeVisible();
-            const field = page.getByRole('textbox', { name: 'ILM address' });
-            const next = page.getByRole('button', { name: 'Continue' });
-            await expect(field).toHaveValue('ilm.example.com');
-            expect((await box(field)).height).toBe(want.field);
-            expect((await box(field)).width).toBe(want.form);
-            expect((await box(next)).height).toBe(want.button);
-            await expect(next).toHaveCSS('background-color', accents[os][scheme]);
-            await common(page);
-            await shoot(page, `connect-${os}-${scheme}`);
-        });
-
-        test(`on ${os} in ${scheme} Welcome is as designed`, async ({ mount, page }) => {
-            await open(page, mount, os, scheme, { view: managed });
-
-            await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
-            const field = page.getByRole('textbox', { name: 'ILM address' });
-            await expect(field).toHaveJSProperty('readOnly', true);
-            await expect(field).toHaveAccessibleDescription('Managed by your organization');
-            await expect(field).toHaveCSS('background-color', buttons[os][scheme]);
-            await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-            await common(page);
-            await shoot(page, `welcome-${os}-${scheme}`);
-        });
-
-        test(`on ${os} in ${scheme} Choose provider is as designed`, async ({ mount, page }) => {
-            await open(page, mount, os, scheme, { view: idle, providers });
-            await page.getByRole('button', { name: 'Continue' }).click();
-
-            await expect(page.getByRole('heading', { level: 1, name: 'Choose how to sign in' })).toBeVisible();
-            const names = page.getByRole('button');
-            await expect(names).toHaveText(['Company SSO', 'Microsoft Entra ID', 'Okta', 'Back']);
-            await expect(names.first()).toHaveCSS('background-color', buttons[os][scheme]);
-            expect((await box(names.first())).height).toBe(want.button);
-            await common(page);
-            await shoot(page, `choose-${os}-${scheme}`);
-        });
-
-        test(`on ${os} in ${scheme} Waiting is as designed`, async ({ mount, page }) => {
-            await open(page, mount, os, scheme, { view: idle, providers });
-            await page.getByRole('button', { name: 'Continue' }).click();
+const states: State[] = [
+    {
+        name: 'connect',
+        height: 380,
+        story: { view: idle },
+        reach: async () => undefined,
+        heading: 'Connect to your ILM',
+        buttons: ['Continue'],
+    },
+    {
+        name: 'connect-error',
+        height: 380,
+        story: { view: failed },
+        reach: async () => undefined,
+        heading: 'Connect to your ILM',
+        buttons: ['Continue'],
+    },
+    { name: 'welcome', height: 380, story: { view: managed }, reach: async () => undefined, heading: 'Welcome', buttons: ['Sign in'] },
+    {
+        name: 'choose-provider',
+        height: 420,
+        story: { view: idle, providers },
+        reach: proceed,
+        heading: 'Choose how to sign in',
+        buttons: ['Company SSO', 'Microsoft Entra ID', 'Okta', 'Back'],
+    },
+    {
+        name: 'choose-provider-certificate',
+        height: 470,
+        story: { view: idle, providers: withCertificate },
+        reach: proceed,
+        heading: 'Choose how to sign in',
+        buttons: ['Company SSO', 'Microsoft Entra ID', 'Okta', 'Certificate on this computer', 'Back'],
+    },
+    {
+        name: 'waiting',
+        height: 380,
+        story: { view: idle, providers },
+        reach: async (page) => {
+            await proceed(page);
             await page.getByRole('button', { name: 'Company SSO' }).click();
+        },
+        heading: 'Continue in your browser',
+        buttons: ['Open the browser again', 'Cancel'],
+    },
+    {
+        name: 'choose-certificate-one',
+        height: 380,
+        story: { view: idle, providers: [certificateEntry], certificates: [alex], refuseCertificate: refused },
+        reach: async (page) => {
+            await proceed(page);
+            await expect(page.getByRole('alert')).toHaveText(refused);
+        },
+        heading: 'Choose a certificate',
+        buttons: ['Sign in', 'Back'],
+    },
+    {
+        name: 'choose-certificate',
+        height: 460,
+        story: { view: idle, providers: [certificateEntry], certificates: several },
+        reach: proceed,
+        heading: 'Choose a certificate',
+        buttons: ['Sign in', 'Back'],
+    },
+    {
+        name: 'waiting-certificate',
+        height: 380,
+        story: { view: idle, providers: [certificateEntry], certificates: several },
+        reach: async (page) => {
+            await proceed(page);
+            await page.getByRole('button', { name: 'Sign in' }).click();
+        },
+        heading: 'Signing in with your certificate',
+        buttons: ['Cancel'],
+    },
+    {
+        name: 'certificate-error',
+        height: 440,
+        story: { view: idle, providers: [certificateEntry], certificates: [alex, second], refuseCertificate: refused },
+        reach: async (page) => {
+            await proceed(page);
+            await page.getByRole('radio').nth(1).check();
+            await page.getByRole('button', { name: 'Sign in' }).click();
+            await expect(page.getByRole('alert')).toHaveText(refused);
+        },
+        heading: 'Choose a certificate',
+        buttons: ['Sign in', 'Back'],
+    },
+    {
+        name: 'ended',
+        height: 380,
+        story: { view: { ...idle, again: true, problem: null } },
+        reach: async () => undefined,
+        heading: 'Signed out',
+        buttons: ['Sign in again'],
+    },
+];
 
-            await expect(page.getByRole('heading', { level: 1, name: 'Continue in your browser' })).toBeVisible();
-            await expect(page.getByRole('status')).toHaveText('Finish signing in with Company SSO, then return to this window.');
-            await expect(page.getByRole('button', { name: 'Open the browser again' })).toHaveCSS('background-color', buttons[os][scheme]);
-            await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCSS('color', accents[os][scheme]);
-            await common(page);
-            await shoot(page, `waiting-${os}-${scheme}`);
-        });
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const state of states) {
+        test(`on ${look.os} in ${look.scheme} ${state.name} fits the window`, async ({ mount, page }) => {
+            const height = look.os === 'windows' ? state.height - titleBar : state.height;
+            await open(page, mount, look.os, look.scheme, state.story, height);
+            await state.reach(page);
 
-        if (os !== 'linux') {
-            test(`on ${os} in ${scheme} Choose provider ends with the certificate`, async ({ mount, page }) => {
-                await open(page, mount, os, scheme, { view: idle, providers: [...providers, certificateEntry] });
-                await page.getByRole('button', { name: 'Continue' }).click();
-
-                const names = page.getByRole('button');
-                await expect(names).toHaveText(['Company SSO', 'Microsoft Entra ID', 'Okta', 'Certificate on this computer', 'Back']);
-                await expect(names.nth(3)).toHaveCSS('background-color', buttons[os][scheme]);
-                expect((await box(names.nth(3))).height).toBe(want.button);
-                await common(page);
-                await shoot(page, `choose-provider-certificate-${os}-${scheme}`);
-            });
-
-            test(`on ${os} in ${scheme} Choose certificate lists the certificates`, async ({ mount, page }) => {
-                await open(page, mount, os, scheme, { view: idle, providers: [certificateEntry], certificates: several });
-                await page.getByRole('button', { name: 'Continue' }).click();
-
-                await expect(page.getByRole('heading', { level: 1, name: 'Choose a certificate' })).toBeVisible();
-                const group = page.getByRole('radiogroup', { name: 'Certificates on this computer' });
-                const radios = group.getByRole('radio');
-                await expect(radios).toHaveCount(3);
-                await expect(radios.nth(1)).toBeChecked();
-                await expect(radios.nth(1)).toHaveCSS('background-color', accents[os][scheme]);
-                await expect(radios.nth(0)).not.toBeChecked();
-                await expect(group.getByText('Alex Morgan')).toBeVisible();
-                await expect(group.getByText(/^Example Client CA · Expires .*2027$/)).toBeVisible();
-                await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCSS('background-color', accents[os][scheme]);
-                expect((await box(page.getByRole('button', { name: 'Sign in' }))).height).toBe(want.button);
-                await common(page);
-                await shoot(page, `choose-certificate-several-${os}-${scheme}`);
-            });
-
-            test(`on ${os} in ${scheme} Waiting for a certificate is as designed`, async ({ mount, page }) => {
-                await open(page, mount, os, scheme, { view: idle, providers: [certificateEntry], certificates: several });
-                await page.getByRole('button', { name: 'Continue' }).click();
-                await page.getByRole('button', { name: 'Sign in' }).click();
-
-                await expect(page.getByRole('heading', { level: 1, name: 'Signing in with your certificate' })).toBeVisible();
-                await expect(page.getByRole('status')).toHaveText('Checking the certificate with ILM…');
-                await expect(page.getByRole('button')).toHaveText(['Cancel']);
-                await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCSS('color', accents[os][scheme]);
-                await common(page);
-                await shoot(page, `waiting-certificate-${os}-${scheme}`);
-            });
-
-            test(`on ${os} in ${scheme} the certificate error is shown under the one certificate`, async ({ mount, page }) => {
-                await open(page, mount, os, scheme, {
-                    view: idle,
-                    providers: [certificateEntry],
-                    certificates: [alex],
-                    refuseCertificate: 'ILM does not know this certificate. It must be your sign-in certificate in ILM.',
-                });
-                await page.getByRole('button', { name: 'Continue' }).click();
-
-                await expect(page.getByRole('alert')).toHaveText(
-                    'ILM does not know this certificate. It must be your sign-in certificate in ILM.',
-                );
-                await expect(page.getByRole('radio')).toHaveCount(1);
-                await expect(page.getByRole('radio')).toBeChecked();
-                await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
-                await common(page);
-                await shoot(page, `certificate-error-${os}-${scheme}`);
-            });
-        }
-
-        test(`on ${os} in ${scheme} the Connect error is as designed`, async ({ mount, page }) => {
-            await open(page, mount, os, scheme, { view: failed });
-
-            const field = page.getByRole('textbox', { name: 'ILM address' });
-            await expect(page.getByRole('alert')).toHaveText('This ILM does not publish how to sign in');
-            await expect(field).toHaveAttribute('aria-invalid', 'true');
-            await expect(field).toHaveAccessibleDescription('This ILM does not publish how to sign in');
-            if (os !== 'linux') {
-                await expect(field).toHaveCSS(
-                    'border-top-color',
-                    os === 'macos'
-                        ? scheme === 'light'
-                            ? 'rgb(200, 16, 28)'
-                            : 'rgb(255, 130, 121)'
-                        : scheme === 'light'
-                          ? 'rgb(189, 38, 25)'
-                          : 'rgb(255, 153, 164)',
-                );
-            }
-            await common(page);
-            await shoot(page, `error-${os}-${scheme}`);
+            await expect(page.getByRole('heading', { level: 1, name: state.heading })).toBeVisible();
+            await expect(page.getByRole('button')).toHaveText(state.buttons);
+            await dress(page, look);
+            await fitsWindow(page, height);
+            await shoot(page, `signin-${state.name}`, look);
         });
     }
 }
+
+test('on macOS the main step is at the right and the others at the left, on Windows they follow each other from the right', async ({
+    mount,
+    page,
+}) => {
+    await open(page, mount, 'macos', 'light', { view: idle, providers: [certificateEntry], certificates: several });
+    await proceed(page);
+    const place = async (name: string) => (await page.getByRole('button', { name }).boundingBox())?.x ?? 0;
+    expect(await place('Back')).toBeLessThan(await place('Sign in'));
+
+    await page.evaluate(() => {
+        document.documentElement.dataset.os = 'windows';
+    });
+    expect(await place('Sign in')).toBeLessThan(await place('Back'));
+});
 
 test('the keyboard alone goes through Connect, Choose provider and Waiting', async ({ mount, page }) => {
     await open(page, mount, 'linux', 'light', { view: { ...idle, address: null }, providers });

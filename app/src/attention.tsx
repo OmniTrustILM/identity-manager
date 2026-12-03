@@ -1,26 +1,30 @@
 import type { AttentionItemView } from './bridge';
-import { ExpiredIcon, ExpiringIcon, type Icon, NotInIlmIcon, RequestsIcon, RevokedIcon } from './design-system/icons';
+import type { Tone } from './components/tone';
+import { AddToIlmIcon, AlarmIcon, AskedIcon, BusyIcon, ExpiredIcon, ExpiringIcon, type Icon, RevokedIcon } from './design-system/icons';
 import { strings } from './strings';
 
 /** The item of an attention list that is about one certificate. */
 export type CertificateItem = Exclude<AttentionItemView, { kind: 'notInIlm' | 'waiting' | 'approval' | 'asked' }>;
 
-/** The icon of an item with its colour, and the colour of its text. */
-export function attentionLook(item: AttentionItemView): { Icon: Icon; tone: string; textTone: string } {
+/** The icon of an item with the tone of its tile, and the class of its detail text. */
+export function attentionLook(item: AttentionItemView): { Icon: Icon; tone: Tone; detailTone: string } {
     switch (item.kind) {
         case 'expiring':
-            return { Icon: ExpiringIcon, tone: 'text-attention', textTone: 'text-attention-text' };
+            return { Icon: AlarmIcon, tone: 'attention', detailTone: 'text-attention-text' };
         case 'expired':
-            return { Icon: ExpiredIcon, tone: 'text-bad', textTone: 'text-bad' };
+            return { Icon: ExpiredIcon, tone: 'bad', detailTone: 'text-bad' };
         case 'revoked':
-            return { Icon: RevokedIcon, tone: 'text-bad', textTone: 'text-bad' };
+            return { Icon: RevokedIcon, tone: 'bad', detailTone: 'text-bad' };
         case 'asked':
-            return { Icon: RequestsIcon, tone: 'text-accent', textTone: 'text-secondary' };
+            return { Icon: AskedIcon, tone: 'accent', detailTone: 'text-secondary' };
         case 'waiting':
+            return item.state === 'pendingApproval'
+                ? { Icon: ExpiringIcon, tone: 'wait', detailTone: 'text-secondary' }
+                : { Icon: BusyIcon, tone: 'accent', detailTone: 'text-secondary' };
         case 'approval':
-            return { Icon: ExpiringIcon, tone: 'text-accent', textTone: 'text-secondary' };
+            return { Icon: ExpiringIcon, tone: 'accent', detailTone: 'text-secondary' };
         default:
-            return { Icon: NotInIlmIcon, tone: 'text-secondary', textTone: 'text-secondary' };
+            return { Icon: AddToIlmIcon, tone: 'accent', detailTone: 'text-secondary' };
     }
 }
 

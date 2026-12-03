@@ -32,15 +32,35 @@
     --color-input-edge: var(--im-color-input-edge);
     --color-button: var(--im-color-button);
     --color-button-edge: var(--im-color-button-edge);
+    --color-panel: var(--im-color-panel);
+    --color-panel-edge: var(--im-color-panel-edge);
+    --color-accent-tint: var(--im-color-accent-tint);
+    --color-fine-tint: var(--im-color-status-fine-tint);
+    --color-attention-tint: var(--im-color-status-attention-tint);
+    --color-wait-tint: var(--im-color-status-wait-tint);
+    --color-bad-tint: var(--im-color-status-bad-tint);
+    --color-pill-accent: var(--im-color-pill-accent);
+    --color-pill-fine: var(--im-color-pill-fine);
+    --color-pill-attention: var(--im-color-pill-attention);
+    --color-pill-wait: var(--im-color-pill-wait);
+    --color-pill-bad: var(--im-color-pill-bad);
 
     --text-body: var(--im-font-size-body);
     --text-caption: var(--im-font-size-caption);
     --text-title: var(--im-font-size-title);
     --text-large-title: var(--im-font-size-large-title);
+    --text-title2: var(--im-font-size-title2);
+
+    --font-weight-semibold: var(--im-font-weight-semibold);
 
     --radius-control: var(--im-radius-control);
     --radius-window: var(--im-radius-window);
+    --radius-tile: var(--im-radius-tile);
+    --radius-tile-large: var(--im-radius-tile-large);
+    --radius-panel: var(--im-radius-panel);
+    --radius-pill: var(--im-radius-pill);
 
+    --spacing-s0: var(--im-space-0);
     --spacing-s1: var(--im-space-1);
     --spacing-s2: var(--im-space-2);
     --spacing-s3: var(--im-space-3);
@@ -50,10 +70,19 @@
     --spacing-sidebar: var(--im-sidebar-width);
     --spacing-tray: var(--im-tray-width);
     --spacing-icon: var(--im-icon-size);
+    --spacing-icon-small: var(--im-icon-size-small);
+    --spacing-tile: var(--im-size-tile);
+    --spacing-tile-large: var(--im-size-tile-large);
+    --spacing-tile-icon: var(--im-size-tile-icon);
+    --spacing-tile-icon-large: var(--im-size-tile-icon-large);
+    --spacing-dot: var(--im-size-dot);
+    --spacing-label-column: var(--im-size-label-column);
+    --spacing-label-column-compact: var(--im-size-label-column-compact);
     --spacing-toolbar-icon: var(--im-toolbar-icon-size);
     --spacing-titlebar: var(--im-titlebar-inset);
     --spacing-select: var(--im-select-width);
     --spacing-form: var(--im-form-width);
+    --spacing-dialog: var(--im-dialog-width);
     --spacing-wizard: var(--im-wizard-width);
     --height-wizard: var(--im-wizard-height);
     --spacing-button: var(--im-button-height);

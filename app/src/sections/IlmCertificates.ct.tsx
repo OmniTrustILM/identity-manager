@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { ilmCertificate, inDays, inventory, page as ilmPage } from '../../playwright/ilm';
 import { CertificatesStory, type IlmAnswer } from '../../playwright/stories';
@@ -86,9 +87,9 @@ for (const os of ['macos', 'windows'] as const) {
             await page.getByRole('option').first().waitFor();
 
             const measured = await page.evaluate(() => {
-                const expired = [...document.querySelectorAll('[role="option"] span')].find((span) =>
-                    span.textContent?.startsWith('Expired'),
-                );
+                const expired = [...document.querySelectorAll('[role="option"] span')]
+                    .reverse()
+                    .find((span) => span.textContent?.startsWith('Expired'));
                 return {
                     surface: getComputedStyle(document.querySelector('main') as HTMLElement).backgroundColor,
                     expired: expired && getComputedStyle(expired).color,
@@ -216,3 +217,59 @@ test('offline shows the first page that was kept, with a note, and search and pa
     await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
     expect(await requests(page)).toEqual([]);
 });
+
+const proofPage = ilmPage(
+    [
+        ilmCertificate('api-gateway-01', {
+            issuerName: 'Demo Server Sub CA',
+            raProfile: { uuid: 'ra', name: 'Server certificates' },
+            groups: ['Engineering', 'VPN users'],
+            notAfter: inDays(63),
+        }),
+        ilmCertificate('build-agent-17', { issuerName: 'Demo Client Sub CA', notAfter: inDays(12) }),
+        ilmCertificate('im-contractor-mac-2', { issuerName: 'DemoClientSubCA_2307RSA', notAfter: inDays(730), fingerprint: 'IL:local' }),
+        ilmCertificate('mail-relay', { issuerName: 'Demo Server Sub CA', state: 'revoked', notAfter: inDays(140) }),
+        ilmCertificate('old-vpn-gateway', { issuerName: 'Demo Server Sub CA', archived: true, notAfter: Date.now() - 30 * day }),
+        ilmCertificate('HR portal', { issuerName: 'Demo Server Sub CA', notAfter: inDays(301) }),
+        ilmCertificate('Code signing 2026', { issuerName: 'Demo Code Signing CA', notAfter: inDays(177) }),
+        ilmCertificate('ldap-proxy', { issuerName: 'Demo Server Sub CA', notAfter: inDays(88) }),
+    ],
+    { totalItems: 161_193, totalPages: 3224 },
+);
+const sidebar = 220;
+
+for (const size of [
+    { width: 1080, height: 720 },
+    { width: 760, height: 480 },
+]) {
+    for (const look of looks.filter(({ os }) => os !== 'linux')) {
+        test(`eight ILM certificates at ${size.width} × ${size.height} on ${look.os} in ${look.scheme} fit without scrolling sideways`, async ({
+            mount,
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await dress(page, look);
+            await mount(
+                <CertificatesStory
+                    platform={look.os}
+                    certificates={[{ ...local, fingerprint: 'IL:local', name: 'im-contractor-mac-2' }]}
+                    width={size.width - sidebar}
+                    inventory={inventory({ firstPage: proofPage })}
+                    pages={{ '*': proofPage }}
+                />,
+            );
+            await page.getByRole('button', { name: 'In ILM' }).click();
+            await page.getByRole('option').first().waitFor();
+
+            await expect(page.getByRole('option')).toHaveCount(8);
+            const overflow = await page.evaluate(() => {
+                const main = document.querySelector('main') as HTMLElement;
+                const root = main.firstElementChild as HTMLElement;
+                return { main: main.scrollWidth - main.clientWidth, root: root.scrollWidth - root.clientWidth };
+            });
+            expect(overflow.main).toBeLessThanOrEqual(0);
+            expect(overflow.root).toBeLessThanOrEqual(0);
+            await shoot(page, `certificates-ilm-${size.width}`, look);
+        });
+    }
+}

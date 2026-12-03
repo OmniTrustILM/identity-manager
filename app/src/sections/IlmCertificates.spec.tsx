@@ -84,7 +84,7 @@ test('shows the first page with name, issuer, state and expiry and reports the t
         expect.stringMatching(/^old, Demo Client Sub CA, Issued, Expired /),
         'no-dates, Issued',
     ]);
-    expect(options()[1]?.querySelector('.text-bad')?.textContent).toContain('Expired');
+    expect([...(options()[1]?.querySelectorAll('.text-bad') ?? [])].map((part) => part.textContent).join('')).toContain('Expired');
     expect(totals.at(-1)).toBe(161_193);
     expect(container.textContent).toContain(strings.pageRange(1, 3, 161_193));
     expect(container.querySelector('[role="listbox"]')?.getAttribute('aria-label')).toBe('Certificates in ILM');
@@ -391,4 +391,16 @@ test('leaving the view drops a pending search', async () => {
 
     expect(asked).toHaveLength(1);
     root = createRoot(container);
+});
+
+test('a revoked certificate is bad in its row and its detail pill, and an unfinished one has the cloud icon', async () => {
+    answer(() => page([ilmCertificate('gone', { state: 'revoked' }), ilmCertificate('waiting', { state: 'pending_approval' })]));
+    await render();
+
+    expect(options()[0]?.textContent).toContain('Revoked');
+    expect(options()[0]?.querySelector('.text-bad')?.textContent).toBe('');
+    expect(options()[0]?.querySelectorAll('.bg-bad').length).toBe(1);
+    expect(detail().querySelector('.text-pill-bad')?.textContent).toContain('Expires');
+    expect(options()[1]?.textContent).toContain('Pending approval');
+    expect(options()[1]?.querySelectorAll('.bg-bad').length).toBe(0);
 });

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { type FollowView, renewNow } from './bridge';
+import { ExpiringIcon, FineIcon, ProblemIcon } from './design-system/icons';
 import { ilmWords, type Outcome, type Progress, refusal, useFollowedRequest } from './followed';
 import { strings } from './strings';
 
@@ -61,11 +62,21 @@ export function RenewStatus({ progress }: Readonly<{ progress: Progress | null }
     }
     if (progress.kind === 'failed') {
         return (
-            <div role="alert" className="text-caption">
-                <p className="text-bad">{progress.text}</p>
+            <div role="alert" className="flex flex-col gap-s0 text-caption">
+                <p className="flex items-center gap-s1 text-bad">
+                    <ProblemIcon aria-hidden className="size-icon-small shrink-0" />
+                    {progress.text}
+                </p>
                 {progress.detail && <p className="text-secondary">{progress.detail}</p>}
             </div>
         );
     }
-    return <output className="text-caption text-secondary">{progress.text}</output>;
+    const done = progress.kind === 'done';
+    const Icon = done ? FineIcon : ExpiringIcon;
+    return (
+        <output className={`flex items-center gap-s1 text-caption ${done ? 'text-fine' : 'text-secondary'}`}>
+            <Icon aria-hidden className="size-icon-small shrink-0" />
+            {progress.text}
+        </output>
+    );
 }

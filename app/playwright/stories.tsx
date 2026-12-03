@@ -14,6 +14,7 @@ import type {
     LocalCertificateView,
     LogLevel,
     Platform,
+    PreparedView,
     ProviderChoice,
     RaProfileChoice,
     ApprovalFailure,
@@ -27,8 +28,10 @@ import type {
 import { IlmWaitingContext } from '../src/ilm-waiting';
 import { LockNote } from '../src/components/Switch/LockNote';
 import { AttributeForm, type AttributeState } from '../src/components/AttributeForm/AttributeForm';
+import { ConfirmDialog } from '../src/components/ConfirmDialog/ConfirmDialog';
 import { Select } from '../src/components/Switch/Select';
 import { Shell } from '../src/components/Shell/Shell';
+import type { Account } from '../src/components/Sidebar/Sidebar';
 import { Switch } from '../src/components/Switch/Switch';
 import { TraySummary } from '../src/components/TraySummary/TraySummary';
 import { OverviewIcon, SettingsIcon } from '../src/design-system/icons';
@@ -56,7 +59,11 @@ type StoryProps = Readonly<{ platform: Platform }>;
 const useInfo = (platform: Platform) => useMemo(() => ({ name: 'Identity Manager', version: '0.1.0', platform }), [platform]);
 
 /** The shell with two sections; on macOS its Settings… entry says so when it is asked to open the Settings window. */
-export function ShellStory({ platform }: StoryProps) {
+export function ShellStory({
+    platform,
+    account,
+    counts,
+}: Readonly<{ platform: Platform; account?: Account; counts?: Record<string, number> }>) {
     const [windowOpened, setWindowOpened] = useState(false);
     const bottom = useMemo<Section>(
         () =>
@@ -73,7 +80,7 @@ export function ShellStory({ platform }: StoryProps) {
     );
     return (
         <AppInfoContext.Provider value={useInfo(platform)}>
-            <Shell sections={sections} bottom={bottom} />
+            <Shell sections={sections} bottom={bottom} account={account} counts={counts} />
             {windowOpened && <p>Settings window opened</p>}
         </AppInfoContext.Provider>
     );
@@ -455,10 +462,10 @@ function requestAnswer(command: string, requesting: Requesting | undefined, args
     }
 }
 
-type RequestProps = StoryProps & Readonly<{ requesting: Requesting; onClose?: () => void }>;
+type RequestProps = StoryProps & Readonly<{ requesting: Requesting; prepared?: PreparedView; onClose?: () => void }>;
 
 /** The request wizard over an empty page, against a stand-in for the commands. */
-export function RequestStory({ platform, requesting, onClose }: RequestProps) {
+export function RequestStory({ platform, requesting, prepared, onClose }: RequestProps) {
     const [open, setOpen] = useState(true);
     useMemo(() => {
         mockIPC((command, args) => requestAnswer(command, requesting, args));
@@ -469,6 +476,7 @@ export function RequestStory({ platform, requesting, onClose }: RequestProps) {
                 {open && (
                     <Request
                         profiles={requesting.profiles}
+                        prepared={prepared}
                         platform={platform}
                         onClose={() => {
                             setOpen(false);
@@ -722,6 +730,65 @@ export function AttributeFormStory({
                     {JSON.stringify(state.values)}
                 </pre>
             </div>
+        </AppInfoContext.Provider>
+    );
+}
+
+type ConfirmVariant = 'plain' | 'destructive' | 'field';
+type ConfirmProps = StoryProps & Readonly<{ variant: ConfirmVariant; busy?: boolean; onConfirm?: () => void }>;
+
+const confirmReasons = ['cessationOfOperation', 'keyCompromise'] as const;
+
+/** A question over the page: plain, destructive, or destructive with a field and a tick box under the message. */
+export function ConfirmDialogStory({ platform, variant, busy = false, onConfirm }: ConfirmProps) {
+    const [reason, setReason] = useState<(typeof confirmReasons)[number]>('cessationOfOperation');
+    return (
+        <AppInfoContext.Provider value={useInfo(platform)}>
+            <main className="min-h-screen bg-surface p-s5">
+                <ConfirmDialog
+                    title={variant === 'plain' ? 'Use CLIENT1 to sign in to ILM?' : 'Revoke im-contractor-mac-2?'}
+                    confirmLabel={variant === 'plain' ? 'Use this certificate' : 'Revoke'}
+                    destructive={variant !== 'plain'}
+                    busy={busy}
+                    macos={platform === 'macos'}
+                    onConfirm={() => onConfirm?.()}
+                    onCancel={() => undefined}
+                    extra={
+                        variant === 'field' && (
+                            <>
+                                <div className="flex flex-col gap-s1">
+                                    <label htmlFor="reason" className="text-caption text-secondary">
+                                        Reason
+                                    </label>
+                                    <Select
+                                        id="reason"
+                                        tabIndex={0}
+                                        fill
+                                        value={reason}
+                                        options={[...confirmReasons]}
+                                        label={(option) => (option === 'keyCompromise' ? 'Key compromised' : 'No longer needed')}
+                                        disabled={busy}
+                                        onChange={setReason}
+                                    />
+                                </div>
+                                <label className="flex items-start gap-s2 text-body text-primary">
+                                    <input
+                                        type="checkbox"
+                                        tabIndex={0}
+                                        disabled={busy}
+                                        className="mt-s0 size-icon shrink-0 accent-accent"
+                                    />
+                                    Delete it and its private key from this Mac
+                                </label>
+                            </>
+                        )
+                    }
+                >
+                    {variant === 'plain'
+                        ? 'im-contractor stops working for sign-in.'
+                        : 'Services that check revocation stop accepting it once the certificate authority publishes the revocation. This cannot be undone.'}
+                </ConfirmDialog>
+            </main>
         </AppInfoContext.Provider>
     );
 }

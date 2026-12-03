@@ -101,17 +101,16 @@ test('lists the certificates in the order received with their uses, key location
     await render();
 
     expect(options().map((option) => option.textContent)).toEqual([
-        `Zed${strings.anyPurpose}${strings.locationLabels.smartCard}Expires in 212 days`,
-        'AlphaClient authentication, Server authenticationCertificate storeExpires today',
-        'Mid1.2.3, Any purposeSecure EnclaveExpires tomorrow',
-        'SoftClient authenticationSoftwareExpires in 2 days',
-        `ChipCode signing, Time stamping, OCSP signingTPMExpired ${strings.date(at(-5))}`,
-        `LaterEmail protectionKeychainValid from ${strings.date(at(163))}`,
+        `Zed${strings.anyPurpose}\u00a0· ${strings.locationLabels.smartCard}Expires in 212 days`,
+        'AlphaClient authentication, Server authentication\u00a0· Certificate storeExpires today',
+        'Mid1.2.3, Any purpose\u00a0· Secure EnclaveExpires tomorrow',
+        'SoftClient authentication\u00a0· SoftwareExpires in 2 days',
+        `ChipCode signing, Time stamping, OCSP signing\u00a0· TPMExpired ${strings.date(at(-5))}`,
+        `LaterEmail protection\u00a0· KeychainValid from ${strings.date(at(163))}`,
     ]);
     expect(container.querySelector('h1')?.textContent).toBe('Certificates');
     expect(container.textContent).toContain('6 on this Mac');
-    expect(container.textContent).toContain(strings.certificateHeader + strings.privateKeyHeader + strings.statusHeader);
-    expect(options()[4]?.querySelector('.text-bad')?.textContent).toContain('Expired');
+    expect(options()[4]?.querySelector('span.text-body .text-bad')?.textContent).toContain('Expired');
 });
 
 test('the subline says PC on Windows', async () => {
@@ -178,7 +177,7 @@ test.each([
     expect(detail().textContent).toContain(`Algorithm${label}`);
 });
 
-test('the sign-in row shows the problem in red in a readable form', async () => {
+test('the sign-in row shows the problem in the secondary colour in a readable form', async () => {
     answer(() => [
         view('A', { canSignIn: false, signInProblem: 'is not for client authentication' }),
         view('B', { canSignIn: false, signInProblem: 'has a strange key' }),
@@ -186,7 +185,8 @@ test('the sign-in row shows the problem in red in a readable form', async () => 
     await render();
 
     expect(detail().textContent).toContain('Sign inNot for client authentication');
-    expect(detail().querySelector('.text-bad')?.textContent).toBe('Not for client authentication');
+    expect(detail().querySelector('dd .text-secondary')?.textContent).toBe('Not for client authentication');
+    expect(detail().querySelector('dd .text-bad')).toBeNull();
     await act(async () => options()[1]?.click());
     expect(detail().textContent).toContain('Sign inThis certificate has a strange key');
 });
@@ -712,7 +712,7 @@ test('a certificate revoked in ILM looks revoked in the list and the detail, wha
     await render();
 
     expect(options()[0]?.getAttribute('aria-label')).toBe('CLIENT1, Client authentication, Keychain, Expires in 212 days, Revoked in ILM');
-    expect(options()[0]?.querySelector('.text-bad')?.textContent).toBe('Revoked in ILM');
+    expect([...(options()[0]?.querySelectorAll('.text-bad') ?? [])].map((node) => node.textContent)).toContain('Revoked in ILM');
     expect(options()[0]?.querySelector('.text-fine')).toBeNull();
     expect(detail().textContent).toContain('In ILMStateRevokedValidationRevokedManagementRevoked in ILM');
     expect(detail().textContent).toContain('Sign inRevoked in ILM');
@@ -892,14 +892,14 @@ test('the expiry text is in the attention colour within the warning days and exp
     await render();
 
     const tones = options().map(
-        (option) => option.querySelector('div.flex-col > span')?.className.match(/text-(secondary|attention-text|bad)$/)?.[0],
+        (option) => option.querySelector('span.text-body > span:last-child')?.className.match(/text-(secondary|attention-text|bad)$/)?.[0],
     );
     expect(tones).toEqual(['text-secondary', 'text-attention-text', 'text-bad']);
 
     await act(async () => options()[1]?.click());
-    expect(detail().querySelector('header p')?.className).toContain('text-attention-text');
+    expect(detail().querySelector('.rounded-pill')?.className).toContain('text-pill-attention');
     await act(async () => options()[2]?.click());
-    expect(detail().querySelector('header p')?.className).toContain('text-bad');
+    expect(detail().querySelector('.rounded-pill')?.className).toContain('text-pill-bad');
 });
 
 test('under In ILM a certificate ILM does not know has Add to ILM, which adds it and reports', async () => {
@@ -917,7 +917,7 @@ test('under In ILM a certificate ILM does not know has Add to ILM, which adds it
 
     const groups = [...detail().querySelectorAll('section')].map((group) => group.querySelector('h3')?.textContent);
     expect(groups.slice(0, 2)).toEqual([strings.certificateGroupTitle, strings.inIlmGroupTitle]);
-    expect(detail().children[3]).toBe(addButton());
+    expect(addButton()?.previousElementSibling?.querySelector('h3')?.textContent).toBe(strings.inIlmGroupTitle);
 
     await act(async () => addButton()?.click());
     expect(container.querySelector('dialog h2')?.textContent).toBe(strings.addTitle(1));
@@ -1007,7 +1007,7 @@ test('a certificate it was sent to is selected, also when another was selected, 
 });
 
 const card = (name: string, cardName: string | null) => view(name, { location: 'smartCard', cardName });
-const locations = () => options().map((option) => option.querySelectorAll('span.text-secondary')[1]?.textContent);
+const locations = () => options().map((option) => option.querySelectorAll('[title]')[1]?.textContent?.split('\u00a0· ').pop());
 
 test('the detail names the card of a smart-card certificate and says Smart card without a name', async () => {
     answer(() => [card('Named', 'YubiKey 5 NFC'), card('Plain', null)]);
@@ -1126,4 +1126,89 @@ test('the toolbar has no Request certificate without the permission, offline, wi
     withRequest(inventory({ canRequest: true }), 'fail');
     await render();
     expect(button('Request certificate')).toBeUndefined();
+});
+
+const tileOf = (row: Element | undefined) => row?.querySelector('[data-size="row"]');
+
+test('the tile of a row is tinted by how the certificate stands: expired bad, expiring attention, else accent', async () => {
+    answer(
+        () => [
+            view('Fine', { fingerprint: 'FP:fine' }),
+            view('Soon', { fingerprint: 'FP:soon', notAfter: at(12) }),
+            view('Gone', { fingerprint: 'FP:gone', notAfter: at(-3) }),
+        ],
+        (command) =>
+            command === 'overview'
+                ? summaryWith([{ kind: 'expiring', fingerprint: 'FP:soon', name: 'Soon', days: 12, on: at(12), renewable: false }])
+                : undefined,
+    );
+    await render();
+
+    expect(options().map((option) => tileOf(option)?.className.match(/bg-(\w+)-tint/)?.[1])).toEqual(['accent', 'attention', 'bad']);
+    expect(options().map((option) => option.querySelector('.size-dot')?.className.match(/bg-([\w-]+)/)?.[1])).toEqual([
+        'fine',
+        'attention-text',
+        'bad',
+    ]);
+});
+
+test('the tile icon follows where the key is kept', async () => {
+    answer(() =>
+        (['keychain', 'secureEnclave', 'tpm', 'software', 'smartCard', 'unknown'] as const).map((location) => view(location, { location })),
+    );
+    await render();
+
+    expect(
+        options().map(
+            (option) =>
+                tileOf(option)
+                    ?.querySelector('svg')
+                    ?.getAttribute('class')
+                    ?.match(/lucide-[\w-]+/)?.[0],
+        ),
+    ).toEqual(['lucide-key-round', 'lucide-key-round', 'lucide-cpu', 'lucide-file-key', 'lucide-credit-card', 'lucide-certificate']);
+});
+
+test('a revoked certificate has a bad tile and dot, though its expiry is far away', async () => {
+    const revoked = ilmCertificate('CLIENT1', { state: 'revoked' });
+    withInventory(inventory({ matches: { 'FP:one': revoked } }));
+    await render();
+
+    expect(tileOf(options()[0])?.className).toContain('bg-bad-tint');
+    expect(options()[0]?.querySelector('.size-dot')?.className).toContain('bg-bad');
+});
+
+test('the detail header has the expiry pill and a pill for what ILM says, none for a certificate not in ILM', async () => {
+    const managed = ilmCertificate('CLIENT1', { raProfile: { uuid: 'ra', name: 'Client certificates' } });
+    withInventory(inventory({ matches: { 'FP:one': managed }, checked: ['FP:one', 'FP:two', 'FP:three'] }));
+    await render();
+
+    const pills = () =>
+        [...detail().querySelectorAll('.rounded-pill')].map((pill) => [pill.textContent, pill.className.match(/text-pill-\w+/)?.[0]]);
+    expect(pills()).toEqual([
+        ['Expires in 212 days', 'text-pill-fine'],
+        ['Managed by ILM', 'text-pill-accent'],
+    ]);
+    await act(async () => options()[1]?.click());
+    expect(pills()).toEqual([['Expires in 212 days', 'text-pill-fine']]);
+});
+
+test('an unmanaged certificate in ILM has an accent In ILM pill and a revoked one only a bad pill', async () => {
+    const plain = ilmCertificate('CLIENT1');
+    const revoked = ilmCertificate('Other', { state: 'revoked' });
+    withInventory(inventory({ matches: { 'FP:one': plain, 'FP:two': revoked }, checked: ['FP:one', 'FP:two', 'FP:three'] }));
+    await render();
+
+    const pills = () =>
+        [...detail().querySelectorAll('.rounded-pill')].map((pill) => [pill.textContent, pill.className.match(/text-pill-\w+/)?.[0]]);
+    expect(pills()[1]).toEqual(['In ILM', 'text-pill-accent']);
+    await act(async () => options()[1]?.click());
+    expect(pills()).toEqual([['Revoked in ILM', 'text-pill-bad']]);
+});
+
+test('long serials and issuers may break after their separators', async () => {
+    answer(() => [view('A', { serial: '04:09:04:9A', issuerName: 'CN=Demo_Sub' })]);
+    await render();
+
+    expect(detail().querySelectorAll('dd wbr').length).toBeGreaterThanOrEqual(5);
 });

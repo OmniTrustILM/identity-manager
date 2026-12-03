@@ -155,6 +155,7 @@ const button = (name: string) =>
         (candidate) => candidate.getAttribute('aria-label') === name || candidate.textContent === name,
     );
 const bars = () => [...container.querySelectorAll('ol[aria-label] > li')];
+const barOf = (item: Element) => item.querySelector<HTMLElement>('[aria-hidden]');
 const month = (index: number) => strings.month(new Date(2026, 10 + index, 1).getTime());
 
 test('has the name of the section and the check time with a Sync now button', async () => {
@@ -369,22 +370,25 @@ test('the chart has twelve bars with their count and month, the current month fi
         [0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1].map((count, index) => `${count}${month(index)}`),
     );
     expect(bars()[0]?.querySelector('.font-semibold')?.textContent).toBe(month(0));
-    const heights = bars().map((bar) => (bar.querySelector('[aria-hidden]') as HTMLElement).style.height);
-    expect(heights).toEqual(['2px', '56px', '2px', '28px', '2px', '28px', '2px', '28px', '2px', '56px', '2px', '28px']);
+    const heights = bars().map((bar) => barOf(bar)?.style.height ?? null);
+    expect(heights).toEqual([null, '64px', null, '32px', null, '32px', null, '32px', null, '64px', null, '32px']);
 });
 
 test('a small share still has a bar that can be seen', async () => {
     summary = stand([], { months: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100] });
     await render();
 
-    expect(bars().map((bar) => (bar.querySelector('[aria-hidden]') as HTMLElement).style.height)[1]).toBe('4px');
+    expect(bars().map((bar) => barOf(bar)?.style.height)[1]).toBe('4px');
 });
 
-test('a chart with nothing in it still draws the stubs', async () => {
+test('a chart with nothing in it has the months but no bars, and its zeros only for screen readers', async () => {
     summary = stand([], { months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
     await render();
 
-    expect(bars().map((bar) => (bar.querySelector('[aria-hidden]') as HTMLElement).style.height)).toEqual(Array(12).fill('2px'));
+    expect(bars()).toHaveLength(12);
+    expect(bars().map(barOf)).toEqual(Array(12).fill(null));
+    expect(bars().map((bar) => bar.textContent)).toEqual(Array.from({ length: 12 }, (_, index) => `0${month(index)}`));
+    expect(bars().map((bar) => bar.querySelector('.sr-only')?.textContent)).toEqual(Array(12).fill('0'));
 });
 
 test('the months start from the one the summary was computed in, across the year', async () => {

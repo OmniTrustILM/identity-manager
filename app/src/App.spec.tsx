@@ -550,3 +550,14 @@ test('locked, the summary names the state and offers Unlock', async () => {
 
     expect([...container.querySelectorAll('button')].map((candidate) => candidate.textContent)).toEqual([strings.unlock, strings.openApp]);
 });
+
+test.each([
+    ['the username of a person', signedIn, 'alex.morgan'],
+    ['the short fingerprint of a certificate sign-in', { ...signedIn, certificate: '3F:A2:9C:01' }, '3F:A2:9C:01'],
+] as const)('the sidebar names %s', async (_, session, shown) => {
+    mainWith(() => session);
+
+    await render(<App />);
+
+    expect(container.querySelector('nav')?.textContent).toContain(shown);
+});

@@ -11,15 +11,32 @@ import {
     requestChoices,
     type Use,
 } from '../bridge';
+import { CardRowBody, cardRowClass } from '../components/CardRow/CardRow';
 import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
-import { InIlmIcon, ManagedIcon, NotInIlmIcon, RevokedIcon, SignInKeyIcon } from '../design-system/icons';
+import { DetailHeader } from '../components/DetailHeader/DetailHeader';
+import { IconTile } from '../components/IconTile/IconTile';
+import { StatusDot } from '../components/StatusDot/StatusDot';
+import { StatusPill } from '../components/StatusPill/StatusPill';
+import type { Tone } from '../components/tone';
+import { CertificateIcon, InIlmIcon, ManagedIcon, NotInIlmIcon, ProblemIcon, RevokedIcon, SignInKeyIcon } from '../design-system/icons';
 import { useIlmWaiting } from '../ilm-waiting';
 import { useNavigation } from '../navigation';
 import { strings } from '../strings';
 import { useInventory } from '../useInventory';
 import { useSummary } from '../useSummary';
 import { AddToIlm } from './AddToIlm';
-import { arrowTarget, codeLabel, Field, FingerprintGroup, Group, status, SyncLine, validationTone } from './certificateParts';
+import {
+    arrowTarget,
+    codeLabel,
+    Field,
+    FingerprintGroup,
+    Group,
+    joinFacts,
+    locationIcon,
+    status,
+    SyncLine,
+    validationTone,
+} from './certificateParts';
 import { IlmCertificates } from './IlmCertificates';
 import { Request } from './Request';
 import { RenewalGroup, showsRenewal } from './RenewalGroup';
@@ -91,7 +108,7 @@ function IlmLine({ match }: Readonly<{ match: Match }>) {
             title={match?.raProfile ? strings.managedThrough(match.raProfile.name) : undefined}
             className={`flex items-center gap-s1 text-caption ${tone}`}
         >
-            <Icon aria-hidden className="size-[13px] shrink-0" />
+            <Icon aria-hidden className="size-icon-small shrink-0" />
             {ilmWord(match)}
         </span>
     );
@@ -108,16 +125,17 @@ function SignInMark() {
 const signInProblem = (problem: string) => strings.signInProblems[problem] ?? strings.otherSignInProblem(problem);
 
 /** What the Sign in row says: a certificate revoked in ILM no longer signs in, whatever this computer finds. */
-function signInRowOf(certificate: LocalCertificateView, match: Match): { text: string; fine: boolean } {
+function signInRowOf(certificate: LocalCertificateView, match: Match): { text: string; tone: string } {
     if (revokedInIlm(match)) {
-        return { text: strings.revokedInIlm, fine: false };
+        return { text: strings.revokedInIlm, tone: 'text-bad' };
     }
     if (certificate.canSignIn) {
-        return { text: strings.canSignInToIlm, fine: true };
+        return { text: strings.canSignInToIlm, tone: 'text-fine' };
     }
-    return { text: signInProblem(certificate.signInProblem ?? ''), fine: false };
+    return { text: signInProblem(certificate.signInProblem ?? ''), tone: 'text-secondary' };
 }
 
+const panel = 'rounded-panel border border-panel-edge bg-panel';
 const primaryButton = 'h-button self-start rounded-control bg-accent px-s3 text-body text-on-accent';
 
 /** The colour of a status text: expired is bad, expiring within the warning days needs attention. */
@@ -127,6 +145,25 @@ const statusTone = (expired: boolean, expiring: boolean) => {
     }
     return expiring ? 'text-attention-text' : 'text-secondary';
 };
+
+/** How a certificate stands: expired or revoked in ILM is bad, expiring within the warning days needs attention. */
+function healthOf(expired: boolean, expiring: boolean, revoked: boolean): 'bad' | 'attention' | 'fine' {
+    if (expired || revoked) {
+        return 'bad';
+    }
+    return expiring ? 'attention' : 'fine';
+}
+
+/** The tone of the tile of a certificate: the colour of its health, the accent when it is fine. */
+const tileTone = (health: 'bad' | 'attention' | 'fine'): Tone => (health === 'fine' ? 'accent' : health);
+
+/** The pill for what ILM says of a certificate it looked up; none for one that is not there. */
+function ilmPill(match: Match): { tone: Tone; text: string } | null {
+    if (!match) {
+        return null;
+    }
+    return { tone: revokedInIlm(match) ? 'bad' : 'accent', text: ilmWord(match) };
+}
 
 /** The button that makes a certificate ILM knows the person's sign-in certificate, after a question. */
 function SignInAction({
@@ -244,74 +281,105 @@ function Detail({
     const match = inventory?.matches[certificate.fingerprint];
     const renewal = inventory?.renewals[certificate.fingerprint];
     const signInRow = signInRowOf(certificate, known ? match : undefined);
+    const revoked = known && revokedInIlm(match);
+    const health = healthOf(state.expired, expiring, revoked);
+    const lookedUpPill = known ? ilmPill(match) : null;
+    const pills = [
+        (!revoked || state.expired) && (
+            <StatusPill key="expiry" tone={health}>
+                {state.text}
+            </StatusPill>
+        ),
+        lookedUpPill && (
+            <StatusPill key="ilm" tone={lookedUpPill.tone}>
+                {lookedUpPill.text}
+            </StatusPill>
+        ),
+    ].filter(Boolean);
     // The dialog stays open while it reports, although the check that follows makes ILM know the certificate.
     const [adding, setAdding] = useState(false);
     const waiting = useIlmWaiting();
     const canAdd = inventory?.status.state !== 'offline' && !waiting;
     return (
-        <section aria-labelledby="certificate-title" className="flex min-w-0 flex-col gap-s4">
-            <header className="flex flex-col gap-s1">
-                <h2 id="certificate-title" className="text-title font-semibold text-primary">
-                    {certificate.name}
-                </h2>
-                <p className={`text-caption ${statusTone(state.expired, expiring)}`}>{state.text}</p>
-            </header>
-            <Group title={strings.certificateGroupTitle}>
-                <Field label={strings.validFrom}>{strings.date(certificate.notBefore)}</Field>
-                <Field label={strings.validUntil}>{strings.date(certificate.notAfter)}</Field>
-                <Field label={strings.issuer}>{certificate.issuerName}</Field>
-                <Field label={strings.serial}>{certificate.serial}</Field>
-            </Group>
-            {known && <IlmGroup match={match} signIn={inventory?.signIn === certificate.fingerprint} />}
-            {known && !match && canAdd && (
-                <button tabIndex={0} type="button" onClick={() => setAdding(true)} className={primaryButton}>
-                    {strings.addToIlm}
-                </button>
-            )}
-            <Group title={strings.useGroupTitle}>
-                <Field label={strings.allowedFor}>{uses(certificate)}</Field>
-                <dt className="text-secondary">{strings.signInRow}</dt>
-                <dd className={`break-words ${signInRow.fine ? 'text-fine' : 'text-bad'}`}>{signInRow.text}</dd>
-            </Group>
-            <Group title={strings.privateKeyGroupTitle}>
-                <Field label={strings.location}>{detailLocation(certificate)}</Field>
-                <Field label={strings.algorithm}>{algorithm(certificate.key)}</Field>
-            </Group>
-            {showsRenewal(renewal) && (
-                <RenewalGroup
-                    key={`renewal:${certificate.fingerprint}`}
-                    fingerprint={certificate.fingerprint}
-                    view={renewal}
-                    apply={apply}
-                    onShow={onShow}
+        <section aria-labelledby="certificate-title" className="flex min-w-0 flex-col">
+            <div className="flex flex-col divide-y divide-separator *:py-s4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+                <DetailHeader
+                    icon={locationIcon(certificate.location)}
+                    tone={tileTone(health)}
+                    title={certificate.name}
+                    titleId="certificate-title"
+                    subtitle={joinFacts(uses(certificate), detailLocation(certificate))}
+                    pills={pills.length > 0 ? pills : undefined}
                 />
-            )}
-            <Group title={strings.namesGroupTitle}>
-                <Field label={strings.subject}>{certificate.subject}</Field>
-                {certificate.alternativeNames.length > 0 && (
-                    <Field label={strings.alternativeNames}>{certificate.alternativeNames.join(', ')}</Field>
+                <Group title={strings.certificateGroupTitle}>
+                    <Field label={strings.validFrom}>{strings.date(certificate.notBefore)}</Field>
+                    <Field label={strings.validUntil}>{strings.date(certificate.notAfter)}</Field>
+                    <Field label={strings.issuer}>{certificate.issuerName}</Field>
+                    <Field label={strings.serial}>{certificate.serial}</Field>
+                </Group>
+                {known && (
+                    <div className="flex flex-col gap-s3">
+                        <IlmGroup match={match} signIn={inventory?.signIn === certificate.fingerprint} />
+                        {!match && canAdd && (
+                            <button tabIndex={0} type="button" onClick={() => setAdding(true)} className={primaryButton}>
+                                {strings.addToIlm}
+                            </button>
+                        )}
+                    </div>
                 )}
-            </Group>
-            <FingerprintGroup fingerprint={certificate.fingerprint} />
+                <Group title={strings.useGroupTitle}>
+                    <Field label={strings.allowedFor}>{uses(certificate)}</Field>
+                    <Field label={strings.signInRow} tone={signInRow.tone}>
+                        {signInRow.text}
+                    </Field>
+                </Group>
+                <Group title={strings.privateKeyGroupTitle}>
+                    <Field label={strings.location}>{detailLocation(certificate)}</Field>
+                    <Field label={strings.algorithm}>{algorithm(certificate.key)}</Field>
+                </Group>
+                {showsRenewal(renewal) && (
+                    <RenewalGroup
+                        key={`renewal:${certificate.fingerprint}`}
+                        fingerprint={certificate.fingerprint}
+                        view={renewal}
+                        apply={apply}
+                        onShow={onShow}
+                    />
+                )}
+                <Group title={strings.namesGroupTitle}>
+                    <Field label={strings.subject}>{certificate.subject}</Field>
+                    {certificate.alternativeNames.length > 0 && (
+                        <Field label={strings.alternativeNames}>{certificate.alternativeNames.join(', ')}</Field>
+                    )}
+                </Group>
+                <div className="flex flex-col gap-s4">
+                    <FingerprintGroup fingerprint={certificate.fingerprint} />
+                    <div className="flex flex-col gap-s3 empty:hidden">
+                        {known && inventory && (
+                            <SignInAction
+                                key={certificate.fingerprint}
+                                certificate={certificate}
+                                match={match}
+                                inventory={inventory}
+                                system={system}
+                                apply={apply}
+                            />
+                        )}
+                        {inventory && (
+                            <RevokeAction
+                                key={`revoke:${certificate.fingerprint}`}
+                                certificate={certificate}
+                                system={system}
+                                renewal={renewal}
+                            />
+                        )}
+                    </div>
+                </div>
+            </div>
             {adding && <AddToIlm certificates={[certificate]} system={system} onClose={() => setAdding(false)} />}
-            {known && inventory && (
-                <SignInAction
-                    key={certificate.fingerprint}
-                    certificate={certificate}
-                    match={match}
-                    inventory={inventory}
-                    system={system}
-                    apply={apply}
-                />
-            )}
-            {inventory && (
-                <RevokeAction key={`revoke:${certificate.fingerprint}`} certificate={certificate} system={system} renewal={renewal} />
-            )}
         </section>
     );
 }
-
-const columns = 'grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-x-s3 px-s3';
 
 function List({
     items,
@@ -342,68 +410,59 @@ function List({
     const namesCards = new Set(items.map((item) => item.cardName).filter((name) => name !== null)).size > 1;
 
     return (
-        <div className="flex min-w-0 flex-col gap-s1">
-            <div aria-hidden className={`${columns} border-b border-separator pb-s2 text-caption font-semibold text-secondary`}>
-                <span>{strings.certificateHeader}</span>
-                <span>{strings.privateKeyHeader}</span>
-                <span>{strings.statusHeader}</span>
-            </div>
-            <div role="listbox" aria-label={strings.certificatesListLabel} className="flex flex-col">
-                {items.map((certificate, index) => {
-                    const state = status(certificate, now);
-                    const match = inventory?.matches[certificate.fingerprint];
-                    const known = lookedUp(inventory, certificate.fingerprint);
-                    const signIn = known && inventory?.signIn === certificate.fingerprint;
-                    const location = listLocation(certificate, namesCards);
-                    const label = [
-                        certificate.name,
-                        uses(certificate),
-                        location,
-                        state.text,
-                        known ? ilmWord(match) : null,
-                        signIn ? strings.signInCertificate : null,
-                    ]
-                        .filter(Boolean)
-                        .join(', ');
-                    return (
-                        <div
-                            key={certificate.fingerprint}
-                            ref={(row) => {
-                                rows.current[index] = row;
-                            }}
-                            role="option"
-                            tabIndex={index === selected ? 0 : -1}
-                            aria-selected={index === selected}
-                            aria-label={label}
-                            onClick={() => onSelect(index)}
-                            onKeyDown={(event) => move(event, index)}
-                            className={`${columns} cursor-default rounded-control py-s2 hover:bg-row-hover aria-selected:bg-row-current motion-safe:transition-colors`}
-                        >
-                            <span className="flex min-w-0 flex-col">
-                                <span className="flex min-w-0 items-center gap-s1 text-body text-primary">
-                                    <span className="truncate" title={certificate.name}>
-                                        {certificate.name}
+        <div role="listbox" aria-label={strings.certificatesListLabel} className="flex flex-col">
+            {items.map((certificate, index) => {
+                const state = status(certificate, now);
+                const match = inventory?.matches[certificate.fingerprint];
+                const known = lookedUp(inventory, certificate.fingerprint);
+                const signIn = known && inventory?.signIn === certificate.fingerprint;
+                const location = listLocation(certificate, namesCards);
+                const isExpiring = expiring.has(certificate.fingerprint);
+                const health = healthOf(state.expired, isExpiring, known && revokedInIlm(match));
+                const label = [
+                    certificate.name,
+                    uses(certificate),
+                    location,
+                    state.text,
+                    known ? ilmWord(match) : null,
+                    signIn ? strings.signInCertificate : null,
+                ]
+                    .filter(Boolean)
+                    .join(', ');
+                return (
+                    <div
+                        key={certificate.fingerprint}
+                        ref={(row) => {
+                            rows.current[index] = row;
+                        }}
+                        role="option"
+                        tabIndex={index === selected ? 0 : -1}
+                        aria-selected={index === selected}
+                        aria-label={label}
+                        onClick={() => onSelect(index)}
+                        onKeyDown={(event) => move(event, index)}
+                        className={`${cardRowClass(index === selected)} cursor-default motion-safe:transition-colors`}
+                    >
+                        <CardRowBody
+                            icon={locationIcon(certificate.location)}
+                            tone={tileTone(health)}
+                            name={certificate.name}
+                            detail={joinFacts(uses(certificate), location)}
+                            nameExtra={signIn && <SignInMark />}
+                            selected={index === selected}
+                            trailing={
+                                <>
+                                    <span className="flex items-center gap-s2 text-body">
+                                        <StatusDot tone={health} />
+                                        <span className={statusTone(state.expired, isExpiring)}>{state.text}</span>
                                     </span>
-                                    {signIn && <SignInMark />}
-                                </span>
-                                <span className="truncate text-caption text-secondary">{uses(certificate)}</span>
-                            </span>
-                            <span className="min-w-0 truncate text-body text-secondary" title={location}>
-                                {location}
-                            </span>
-                            <div className="flex min-w-0 flex-col">
-                                <span
-                                    className={`truncate text-body ${statusTone(state.expired, expiring.has(certificate.fingerprint))}`}
-                                    title={state.text}
-                                >
-                                    {state.text}
-                                </span>
-                                {known && <IlmLine match={match} />}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
+                                    {known && <IlmLine match={match} />}
+                                </>
+                            }
+                        />
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -562,7 +621,7 @@ export function Certificates() {
     }
 
     return (
-        <div className="@container flex flex-col gap-s4">
+        <div className="@container flex min-h-full flex-col gap-s4">
             <header className="flex items-start justify-between gap-s4">
                 <div className="flex min-w-0 flex-col gap-s1">
                     <h1 className="text-large-title font-semibold text-primary">{strings.certificates}</h1>
@@ -588,8 +647,9 @@ export function Certificates() {
                 <IlmCertificates inventory={inventory} local={local} system={system} onTotal={setIlmTotal} />
             )}
             {showing === 'local' && state.kind === 'error' && (
-                <div role="alert" className="flex flex-col items-start gap-s3 text-body text-bad">
-                    <p>{state.message}</p>
+                <div role="alert" className={`${panel} flex flex-1 flex-col items-center justify-center gap-s3 p-s5`}>
+                    <IconTile icon={ProblemIcon} tone="bad" size="large" />
+                    <p className="text-body text-secondary">{state.message}</p>
                     <button
                         tabIndex={0}
                         type="button"
@@ -601,11 +661,14 @@ export function Certificates() {
                 </div>
             )}
             {showing === 'local' && state.kind === 'ready' && items.length === 0 && (
-                <p className="text-body text-secondary">{strings.noLocalCertificates(system)}</p>
+                <div className={`${panel} flex flex-1 flex-col items-center justify-center gap-s3 p-s5`}>
+                    <IconTile icon={CertificateIcon} tone="accent" size="large" />
+                    <p className="text-body text-secondary">{strings.noLocalCertificates(system)}</p>
+                </div>
             )}
             {showing === 'local' && state.kind === 'ready' && items.length > 0 && (
-                <div className="flex flex-col gap-s5 @3xl:flex-row">
-                    <div className="min-w-0 flex-[3]">
+                <div className="flex gap-s4">
+                    <div className={`@container min-w-0 flex-[9] p-s2 ${panel}`}>
                         <List
                             items={items}
                             selected={selected}
@@ -615,7 +678,7 @@ export function Certificates() {
                             onSelect={(index) => setChosen(items[index]?.fingerprint ?? null)}
                         />
                     </div>
-                    <div className="min-w-0 flex-[2] border-t border-separator pt-s4 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-s5">
+                    <div className={`@container min-w-0 flex-[8] p-s4 ${panel}`}>
                         {items[selected] && (
                             <Detail
                                 certificate={items[selected]}

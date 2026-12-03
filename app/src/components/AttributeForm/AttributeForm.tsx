@@ -432,7 +432,14 @@ export function AttributeForm({
                 const heading = `${headings}-${index}`;
                 return (
                     <section key={section.title ?? ''} aria-labelledby={heading} className="flex flex-col gap-s3">
-                        <h3 id={heading} className="border-b border-separator pb-s1 text-body font-semibold text-primary">
+                        <h3
+                            id={heading}
+                            className={
+                                section.title === null
+                                    ? 'border-t border-separator pt-s3 text-title font-semibold text-primary'
+                                    : 'text-body font-semibold text-primary'
+                            }
+                        >
                             {section.title ?? untitled}
                         </h3>
                         {section.title === null &&

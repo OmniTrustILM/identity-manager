@@ -47,7 +47,7 @@ interface RowProps {
 }
 
 const rowClass =
-    'border-separator px-s4 py-s3 in-data-[os=windows]:rounded-control in-data-[os=windows]:border in-data-[os=windows]:bg-card';
+    'border-separator py-s3 in-data-[os=windows]:rounded-control in-data-[os=windows]:border in-data-[os=windows]:bg-card in-data-[os=windows]:px-s4';
 
 function Row({ label, locked, disabled = false, note, error, renderControl }: Readonly<RowProps>) {
     const id = useId();
@@ -93,7 +93,7 @@ function Group({ title, children }: Readonly<{ title: string; children: ReactNod
             <h2 id={id} className="text-title font-semibold in-data-[os=macos]:sr-only">
                 {title}
             </h2>
-            <div className="flex flex-col divide-y divide-separator overflow-hidden rounded-window border border-separator bg-card in-data-[os=windows]:gap-s1 in-data-[os=windows]:overflow-visible in-data-[os=windows]:border-0 in-data-[os=windows]:bg-transparent">
+            <div className="flex flex-col divide-y divide-separator overflow-hidden rounded-window border border-separator bg-card px-s3 in-data-[os=windows]:gap-s1 in-data-[os=windows]:overflow-visible in-data-[os=windows]:border-0 in-data-[os=windows]:bg-transparent in-data-[os=windows]:px-0">
                 {children}
             </div>
         </section>
@@ -187,6 +187,7 @@ function AddressRow({ address, locked, readOnly }: Readonly<AddressRowProps>) {
                         {...props}
                         value={draft}
                         readOnly={readOnly}
+                        className="in-data-[os=macos]:read-only:border-transparent in-data-[os=macos]:read-only:bg-transparent in-data-[os=macos]:read-only:px-0 in-data-[os=macos]:read-only:text-right in-data-[os=macos]:read-only:text-secondary"
                         onChange={(event) => setDraft(event.target.value)}
                         onBlur={confirm}
                         onKeyDown={(event) => event.key === 'Enter' && confirm()}

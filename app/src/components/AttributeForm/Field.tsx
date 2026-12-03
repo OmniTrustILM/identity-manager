@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import type { AttributeFieldView, AttributeOptionView, AttributeValue } from '../../bridge';
-import { LockIcon } from '../../design-system/icons';
+import { LockIcon, ProblemIcon } from '../../design-system/icons';
 import { strings } from '../../strings';
 
 /** What every field component is given; `onChange` with nothing clears the value. */
@@ -53,7 +53,6 @@ export function FieldFrame({
     problem,
     group = false,
     spoken = group,
-    aside,
     children,
 }: Readonly<{
     field: AttributeFieldView;
@@ -61,7 +60,6 @@ export function FieldFrame({
     problem: string | null;
     group?: boolean;
     spoken?: boolean;
-    aside?: ReactNode;
     children: ReactNode;
 }>) {
     const marks = (
@@ -74,10 +72,10 @@ export function FieldFrame({
                     {spoken && <span className="sr-only">{strings.attributeRequired}</span>}
                 </>
             )}
-            {field.readOnly && <LockIcon role="img" aria-label={strings.attributeReadOnly} className="size-icon shrink-0" />}
+            {field.readOnly && <LockIcon role="img" aria-label={strings.attributeReadOnly} className="size-icon-small shrink-0" />}
         </>
     );
-    const label = 'flex items-center gap-s1 text-caption font-semibold text-secondary';
+    const label = 'flex items-center gap-s1 text-caption text-secondary';
     const hints = [field.description, ...field.constraints.map((constraint) => strings.attributeConstraint(constraint))].filter(Boolean);
     const body = (
         <>
@@ -88,17 +86,12 @@ export function FieldFrame({
             )}
             {children}
             {problem && (
-                <p id={ids.problemId ?? undefined} role="alert" className="text-caption text-bad">
+                <p id={ids.problemId ?? undefined} role="alert" className="flex items-start gap-s1 text-caption text-bad">
+                    <ProblemIcon aria-hidden className="size-icon-small shrink-0" />
                     {problem}
                 </p>
             )}
         </>
-    );
-    const head = (content: ReactNode) => (
-        <div className="flex items-baseline justify-between gap-s2">
-            {content}
-            {aside}
-        </div>
     );
     if (group) {
         return (
@@ -113,35 +106,41 @@ export function FieldFrame({
     }
     return (
         <div className="flex flex-col gap-s1">
-            {head(
-                <label id={ids.labelId} htmlFor={ids.id} className={label}>
-                    {field.label}
-                    {marks}
-                </label>,
-            )}
+            <label id={ids.labelId} htmlFor={ids.id} className={label}>
+                {field.label}
+                {marks}
+            </label>
             {body}
         </div>
     );
 }
 
 /** A field that cannot be changed: its label with the lock, then the value as plain text. */
-export function ReadOnlyField({ field, text, mono = false }: Readonly<{ field: AttributeFieldView; text: string; mono?: boolean }>) {
+export function ReadOnlyField({
+    field,
+    text,
+    mono = false,
+    caption,
+}: Readonly<{ field: AttributeFieldView; text: string; mono?: boolean; caption?: ReactNode }>) {
     return (
         <fieldset className="m-0 flex min-w-0 flex-col gap-s1 border-0 p-0">
-            <legend className="flex items-center gap-s1 p-0 text-caption font-semibold text-secondary">
+            <legend className="flex items-center gap-s1 p-0 text-caption text-secondary">
                 {field.label}
                 {field.required && (
                     <span aria-hidden className="text-bad">
                         *
                     </span>
                 )}
-                <LockIcon role="img" aria-label={strings.attributeReadOnly} className="size-icon shrink-0" />
+                <LockIcon role="img" aria-label={strings.attributeReadOnly} className="size-icon-small shrink-0" />
             </legend>
-            <p
-                className={`whitespace-pre-wrap break-words text-body text-primary ${mono ? 'rounded-control bg-button px-s3 py-s2 font-mono' : ''}`}
-            >
-                {text}
-            </p>
+            {mono ? (
+                <div className="rounded-control border border-input-edge bg-button">
+                    {caption && <div className="rounded-t-control border-b border-input-edge px-s3 py-s1">{caption}</div>}
+                    <p className="whitespace-pre-wrap break-words px-s3 py-s2 font-mono text-body text-primary">{text}</p>
+                </div>
+            ) : (
+                <p className="whitespace-pre-wrap break-words text-body text-primary">{text}</p>
+            )}
         </fieldset>
     );
 }

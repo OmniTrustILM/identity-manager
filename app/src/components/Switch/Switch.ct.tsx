@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../../playwright/design';
 import { keyboardReady } from '../../../playwright/focus';
 import { ControlsStory } from '../../../playwright/stories';
 import type { Platform } from '../../bridge';
@@ -160,3 +161,31 @@ test('the switch animates unless motion is reduced', async ({ mount, page }) => 
 
     expect(await toggle.evaluate((element) => getComputedStyle(element).transitionDuration)).not.toBe('0s');
 });
+
+for (const look of looks.filter(({ os }) => os !== 'linux')) {
+    for (const locked of [false, true]) {
+        test(`the controls at rest${locked ? ' and locked' : ''} on ${look.os} in ${look.scheme}`, async ({ mount, page }) => {
+            await mount(<ControlsStory platform={look.os} locked={locked} />);
+            await dress(page, look);
+            await expect(page.getByRole('switch').first()).toBeVisible();
+            await shoot(page, `switch-${locked ? 'locked' : 'rest'}`, look);
+        });
+    }
+
+    test(`the focused switch and select have a ring on ${look.os} in ${look.scheme}`, async ({ mount, page }) => {
+        await mount(<ControlsStory platform={look.os} />);
+        await dress(page, look);
+        await keyboardReady(page);
+        for (const role of ['switch', 'combobox'] as const) {
+            await page.keyboard.press('Tab');
+            const control = page.getByRole(role).first();
+            await expect(control).toBeFocused();
+            const ring = await control.evaluate((element) => {
+                const style = getComputedStyle(element);
+                return { outline: style.outlineStyle, width: style.outlineWidth, shadow: style.boxShadow };
+            });
+            expect(ring.outline !== 'none' || ring.shadow !== 'none').toBe(true);
+        }
+        await shoot(page, 'switch-focus', look);
+    });
+}

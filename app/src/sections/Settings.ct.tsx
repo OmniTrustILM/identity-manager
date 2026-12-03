@@ -1,6 +1,6 @@
-import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from '@playwright/test';
+import { fits, shoot } from '../../playwright/design';
 import { keyboardReady } from '../../playwright/focus';
 import { SettingsStory } from '../../playwright/stories';
 import type { Platform, SessionView, SettingsView } from '../bridge';
@@ -23,8 +23,6 @@ const unlocked: SettingsView = {
     ...view,
     logLevel: { value: 'info', locked: false },
 };
-
-const shots = process.env.SIGN_IN_SHOTS;
 
 const words: Record<Platform, string | null> = {
     macos: null,
@@ -82,10 +80,6 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('switch', { name: 'Start at login' })).toHaveCount(0);
         await page.keyboard.press('End');
         await expect(page.getByRole('textbox', { name: 'ILM address' })).toBeVisible();
-        if (shots) {
-            mkdirSync(shots, { recursive: true });
-            await page.screenshot({ path: `${shots}/settings-tabs-macos-${scheme}.png` });
-        }
     });
 }
 
@@ -183,12 +177,6 @@ for (const os of ['macos', 'windows', 'linux'] as const) {
             await expect(page.getByText('Alex Morgan')).toBeVisible();
             await expect(page.getByText('alex.morgan')).toBeVisible();
             await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-            if (shots) {
-                mkdirSync(shots, { recursive: true });
-                await page.screenshot({
-                    path: `${shots}/settings-${os}-${scheme}.png`,
-                });
-            }
         });
     }
 }
@@ -216,12 +204,6 @@ for (const os of ['macos', 'windows'] as const) {
             await expect(page.getByText('3F:A2:9C:01')).toBeVisible();
             await expect(page.getByText('alex.morgan')).toHaveCount(0);
             await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-            if (shots) {
-                mkdirSync(shots, { recursive: true });
-                await page.screenshot({
-                    path: `${shots}/settings-certificate-${os}-${scheme}.png`,
-                });
-            }
         });
     }
 }
@@ -468,3 +450,70 @@ test('Check for updates is not on Linux', async ({ mount, page }) => {
 
     await expect(page.getByRole('switch', { name: 'Check for updates' })).toHaveCount(0);
 });
+
+const window520 = { width: 520, height: 640 };
+const page760 = { width: 760, height: 680 };
+
+interface State {
+    name: string;
+    pane: 'General' | 'Security' | 'Connection';
+    view: SettingsView;
+    session?: SessionView;
+}
+const lockedAll = { locked: true };
+const states: State[] = [
+    { name: 'general', pane: 'General', view: { ...ready, logLevel: { value: 'debug', locked: true } } },
+    {
+        name: 'general-locked',
+        pane: 'General',
+        view: {
+            ...ready,
+            automaticUpdates: { value: true, ...lockedAll },
+            logLevel: { value: 'debug', ...lockedAll },
+            checkEvery: { value: 15, ...lockedAll },
+            automaticRenewal: { value: 'sameKey', ...lockedAll },
+        },
+    },
+    { name: 'general-updates-off', pane: 'General', view: { ...ready, automaticUpdates: { value: false, locked: false } } },
+    { name: 'security-on', pane: 'Security', view: { ...ready, lockAfterIdle: { value: 15, locked: false } } },
+    { name: 'security-off', pane: 'Security', view: { ...ready, requireUnlock: { value: false, locked: false } } },
+    {
+        name: 'security-locked',
+        pane: 'Security',
+        view: { ...ready, requireUnlock: { value: true, ...lockedAll }, lockAfterIdle: { value: 5, ...lockedAll } },
+    },
+    {
+        name: 'security-not-set-up',
+        pane: 'Security',
+        view: { ...ready, unlock: 'notSetUp', requireUnlock: { value: false, locked: false } },
+    },
+    { name: 'connection', pane: 'Connection', view: ready },
+    { name: 'connection-certificate', pane: 'Connection', view: ready, session: certificateSession },
+];
+
+for (const os of ['macos', 'windows'] as const) {
+    for (const scheme of ['light', 'dark'] as const) {
+        for (const { name, pane, view: stateView, session } of states) {
+            test(`on ${os} in ${scheme} the state ${name} fits its window without scrolling sideways`, async ({ mount, page }) => {
+                await open(page, mount, os, scheme, { view: stateView, session });
+                await page.setViewportSize(os === 'macos' ? window520 : page760);
+                await openPane(page, os, pane);
+                // The macOS window takes the height of its content; elsewhere the page scrolls inside the window.
+                const area = os === 'macos' ? page.getByRole('tabpanel') : page.getByRole('main').locator('..');
+                await expect(area).toBeVisible();
+                if (os === 'macos') {
+                    const box = await area.boundingBox();
+                    // The native Settings window is at most 700 tall.
+                    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(700);
+                    await page.setViewportSize({ width: window520.width, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0)) });
+                }
+
+                expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+                const { clipped, inViewport } = await fits(page, area);
+                expect(clipped).toEqual([]);
+                expect(inViewport).toBe(true);
+                await shoot(page, `settings-${name}`, { os, scheme });
+            });
+        }
+    }
+}

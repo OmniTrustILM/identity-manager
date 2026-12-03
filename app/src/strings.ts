@@ -108,9 +108,6 @@ export const strings = {
     certificatesInIlm: (count: number, inIlm: number, platform: 'macos' | 'windows') =>
         `${count} on this ${platform === 'macos' ? 'Mac' : 'PC'}, ${inIlm} of them in ILM`,
     certificatesListLabel: 'Certificates on this computer',
-    certificateHeader: 'Certificate',
-    privateKeyHeader: 'Private key',
-    statusHeader: 'Status',
     noLocalCertificates: (platform: 'macos' | 'windows') =>
         `No certificates with a private key on this ${platform === 'macos' ? 'Mac' : 'PC'}.`,
     certificatesLoadFailed: 'The certificates could not be read.',

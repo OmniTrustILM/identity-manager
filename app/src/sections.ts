@@ -3,7 +3,7 @@ import { type InventoryView, openSettings, type Platform } from './bridge';
 import { CertificateIcon, type Icon, OverviewIcon, RequestsIcon, SettingsIcon } from './design-system/icons';
 import { Certificates } from './sections/Certificates';
 import { Overview } from './sections/Overview';
-import { hasRequests, Requests } from './sections/Requests';
+import { hasRequests, Requests, standing } from './sections/Requests';
 import { Settings } from './sections/Settings';
 import { strings } from './strings';
 
@@ -57,4 +57,13 @@ const settingsEntries = {
 /** Settings is at the bottom of the sidebar: a page on Windows and Linux, a window of its own on macOS. */
 export function settingsSection(platform: Platform): Section {
     return settingsEntries[platform];
+}
+
+/** What waits on the person in Requests: approvals to decide, profiles asked for and prepared certificates still to issue. */
+export function requestsToAct(inventory: InventoryView | null, now: number): number {
+    if (!inventory) {
+        return 0;
+    }
+    const ready = inventory.prepared.filter((prepared) => standing(prepared, now).kind === 'ready').length;
+    return inventory.approvals.length + inventory.asked.length + ready;
 }

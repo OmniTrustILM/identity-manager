@@ -1,5 +1,5 @@
 import type { SelectHTMLAttributes } from 'react';
-import { SelectIcon } from '../../design-system/icons';
+import { DropdownIcon, SelectIcon } from '../../design-system/icons';
 
 type SelectProps<T extends string> = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'> & {
     value: T;
@@ -18,7 +18,7 @@ export function Select<T extends string>({ value, options, label = String, onCha
                 {...rest}
                 value={value}
                 onChange={(event) => onChange(event.target.value as T)}
-                className={`h-control appearance-none rounded-control border border-field-edge bg-field pr-s5 pl-s3 text-body text-primary ${fill ? 'w-full' : 'w-select'}`}
+                className={`h-control appearance-none rounded-control border border-field-edge bg-field aria-invalid:border-bad pr-s5 pl-s3 text-body text-primary ${fill ? 'w-full' : 'w-select'}`}
             >
                 {options.map((option) => (
                     <option key={option} value={option}>
@@ -26,7 +26,14 @@ export function Select<T extends string>({ value, options, label = String, onCha
                     </option>
                 ))}
             </select>
-            <SelectIcon aria-hidden className="pointer-events-none absolute right-s2 size-icon text-secondary" />
+            <SelectIcon
+                aria-hidden
+                className="pointer-events-none absolute right-s2 size-icon text-secondary in-data-[os=windows]:hidden"
+            />
+            <DropdownIcon
+                aria-hidden
+                className="pointer-events-none absolute right-s2 hidden size-icon text-secondary in-data-[os=windows]:block"
+            />
         </span>
     );
 }

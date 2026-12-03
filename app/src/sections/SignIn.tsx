@@ -14,16 +14,19 @@ import {
     signOut,
 } from '../bridge';
 import { TextField } from '../components/TextField/TextField';
-import { BusyIcon, LockIcon, ProblemIcon } from '../design-system/icons';
+import { IconTile } from '../components/IconTile/IconTile';
+import { AppIcon, BusyIcon, CertificateIcon, LockIcon, NextIcon, ProblemIcon, SignInKeyIcon } from '../design-system/icons';
 import { strings } from '../strings';
 
 type Idle = Extract<SessionView, { state: 'signedOut' }>;
 type Waiting = Extract<SessionView, { state: 'signingIn' }>;
 
 // WebKit leaves buttons out of the Tab order unless they say so.
-const primary = 'h-button w-full rounded-control bg-accent px-s3 text-body text-on-accent disabled:opacity-disabled';
-const secondary = 'h-button w-full rounded-control border border-button-edge bg-button px-s3 text-body text-primary';
-const plain = 'h-control rounded-control px-s3 text-body text-accent';
+const button = 'h-button shrink-0 rounded-control px-s4 text-body';
+// The footer puts the main step on the right on macOS and first on Windows: the order is the one of the elements.
+const primary = `${button} bg-accent text-on-accent disabled:opacity-disabled in-data-[os=macos]:order-2 in-data-[os=macos]:ml-auto`;
+const secondary = `${button} border border-button-edge bg-button text-primary`;
+const stepBody = 'flex flex-1 flex-col gap-s3';
 
 function useFirstFocus<T extends HTMLElement>() {
     const first = useRef<T>(null);
@@ -40,11 +43,16 @@ function Problem({ id, children }: Readonly<{ id: string; children: ReactNode }>
     );
 }
 
+function Footer({ children }: Readonly<{ children: ReactNode }>) {
+    return <div className="mt-auto flex justify-end gap-s2 pt-s3 in-data-[os=macos]:justify-start">{children}</div>;
+}
+
 function Step({ title, hint, children }: Readonly<{ title: string; hint: ReactNode; children: ReactNode }>) {
     return (
-        <main className="flex min-h-screen items-center justify-center bg-surface p-s5 in-data-[os=macos]:pt-titlebar">
-            <div className="flex w-form flex-col gap-s4">
-                <header className="flex flex-col items-center gap-s2 text-center">
+        <main className="flex min-h-screen flex-col bg-surface px-[calc(var(--spacing-s5)+var(--spacing-s4))] pt-s4 pb-[calc(var(--spacing-s5)+var(--spacing-s1))] in-data-[os=macos]:pt-[calc(var(--spacing-titlebar)+var(--spacing-s2))]">
+            <div className="mx-auto flex w-full max-w-wizard flex-1 flex-col gap-s3">
+                <AppIcon aria-hidden className="size-[calc(var(--spacing-s5)+var(--spacing-s2))] shrink-0" />
+                <header className="flex flex-col gap-s1">
                     <h1 className="text-large-title font-semibold text-primary">{title}</h1>
                     {hint && <div className="text-body text-secondary">{hint}</div>}
                 </header>
@@ -94,7 +102,7 @@ function Address({ view, onChoose }: Readonly<{ view: Idle; onChoose: (providers
 
     return (
         <Step title={managed ? strings.welcomeTitle : strings.connectTitle} hint={managed ? strings.welcomeHint : strings.connectHint}>
-            <form onSubmit={submit} className="flex flex-col gap-s3">
+            <form onSubmit={submit} className={stepBody}>
                 <div className="flex flex-col gap-s1">
                     <label htmlFor={id} className="text-caption text-secondary">
                         {strings.ilmAddress}
@@ -111,20 +119,23 @@ function Address({ view, onChoose }: Readonly<{ view: Idle; onChoose: (providers
                                 setAddress(event.target.value);
                                 setError(null);
                             }}
-                            className={managed ? 'pl-[calc(var(--spacing-s5)+var(--spacing-s2))]' : undefined}
+                            className={managed ? 'pr-[calc(var(--spacing-s5)+var(--spacing-s2))]' : undefined}
                         />
-                        {managed && <LockIcon aria-hidden className="pointer-events-none absolute left-s2 size-icon text-secondary" />}
+                        {managed && <LockIcon aria-hidden className="pointer-events-none absolute right-s3 size-icon text-secondary" />}
                     </div>
                     {managed && (
-                        <p id={noteId} className="text-caption text-secondary">
+                        <p id={noteId} className="flex items-center gap-s2 text-caption text-secondary">
+                            <LockIcon aria-hidden className="size-icon shrink-0" />
                             {strings.managedByOrganization}
                         </p>
                     )}
                     {shown && <Problem id={problemId}>{shown}</Problem>}
                 </div>
-                <button type="submit" tabIndex={0} disabled={busy || address.trim() === ''} aria-busy={busy} className={primary}>
-                    {managed ? strings.signIn : strings.continue}
-                </button>
+                <Footer>
+                    <button type="submit" tabIndex={0} disabled={busy || address.trim() === ''} aria-busy={busy} className={primary}>
+                        {managed ? strings.signIn : strings.continue}
+                    </button>
+                </Footer>
             </form>
         </Step>
     );
@@ -144,13 +155,23 @@ function Ended({ view, onChoose }: Readonly<{ view: Idle; onChoose: (providers: 
         );
     };
 
+    // That the sign-in ended is what the window is about, so it reads as the hint; a refusal of the next attempt is a problem.
+    const reasonText = view.problem ?? strings.signInEnded;
+    const ended = (
+        <p id={problemId} role="alert">
+            {reasonText}
+        </p>
+    );
+
     return (
-        <Step title={strings.signedOutTitle} hint={null}>
-            <div className="flex flex-col gap-s3">
-                <Problem id={problemId}>{error ?? view.problem ?? strings.signInEnded}</Problem>
-                <button ref={first} type="button" tabIndex={0} aria-describedby={problemId} onClick={again} className={primary}>
-                    {strings.signInAgain}
-                </button>
+        <Step title={strings.signedOutTitle} hint={error ? null : ended}>
+            <div className={stepBody}>
+                {error && <Problem id={problemId}>{error}</Problem>}
+                <Footer>
+                    <button ref={first} type="button" tabIndex={0} aria-describedby={problemId} onClick={again} className={primary}>
+                        {strings.signInAgain}
+                    </button>
+                </Footer>
             </div>
         </Step>
     );
@@ -204,41 +225,50 @@ function Choice({
 
     return (
         <Step title={strings.chooseTitle} hint={strings.chooseHint}>
-            <div className="flex flex-col gap-s3">
-                {providers.map((provider, index) => (
-                    <button
-                        key={provider.id}
-                        ref={index === 0 ? first : undefined}
-                        type="button"
-                        tabIndex={0}
-                        aria-describedby={shown ? problemId : undefined}
-                        onClick={() =>
-                            provider.id === certificateId
-                                ? onCertificate()
-                                : signIn(provider.id).catch((error_) => setError(reason(error_)))
-                        }
-                        className={secondary}
-                    >
-                        {provider.name}
-                    </button>
-                ))}
+            <div className={stepBody}>
+                <div className="flex flex-col gap-[calc(var(--spacing-s1)+var(--spacing-s0))]">
+                    {providers.map((provider, index) => (
+                        <button
+                            key={provider.id}
+                            ref={index === 0 ? first : undefined}
+                            type="button"
+                            tabIndex={0}
+                            aria-describedby={shown ? problemId : undefined}
+                            onClick={() =>
+                                provider.id === certificateId
+                                    ? onCertificate()
+                                    : signIn(provider.id).catch((error_) => setError(reason(error_)))
+                            }
+                            className={`${choiceRow} items-center gap-s3 text-left hover:bg-row-hover`}
+                        >
+                            <IconTile icon={provider.id === certificateId ? CertificateIcon : SignInKeyIcon} tone="accent" size="small" />
+                            <span className="min-w-0 flex-1 break-words font-semibold text-primary">{provider.name}</span>
+                            <NextIcon aria-hidden className="size-icon shrink-0 text-tertiary" />
+                        </button>
+                    ))}
+                </div>
                 {shown && <Problem id={problemId}>{shown}</Problem>}
-                <button type="button" tabIndex={0} onClick={onBack} className={`${plain} self-center`}>
-                    {strings.back}
-                </button>
+                <Footer>
+                    <button type="button" tabIndex={0} onClick={onBack} className={secondary}>
+                        {strings.back}
+                    </button>
+                </Footer>
             </div>
         </Step>
     );
 }
 
+const choiceRow =
+    'flex w-full rounded-control border border-separator bg-card px-s3 py-[calc(var(--spacing-s1)+var(--spacing-s0))] text-body in-data-[os=macos]:py-s2';
+
 const radio =
-    'size-icon shrink-0 appearance-none rounded-full border border-switch-edge checked:border-accent checked:bg-accent checked:shadow-[inset_0_0_0_var(--spacing-s1)_var(--color-field)]';
+    'size-icon shrink-0 appearance-none rounded-pill border border-secondary checked:border-accent checked:bg-accent checked:shadow-[inset_0_0_0_var(--spacing-s1)_var(--color-field)]';
 
 function CertificateRow({ choice, checked, onSelect }: Readonly<{ choice: CertificateChoice; checked: boolean; onSelect: () => void }>) {
     return (
-        <label className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-s3 rounded-control border border-field-edge bg-card px-s3 py-s2 has-checked:border-accent has-checked:bg-button">
+        <label className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-s3 rounded-control border border-separator bg-card px-s3 py-s1 has-checked:border-accent has-checked:bg-accent-tint">
             <input type="radio" name="certificate" tabIndex={0} checked={checked} onChange={onSelect} className={`${radio} row-span-2`} />
-            <span className="truncate text-body text-primary">{choice.subject}</span>
+            <span className="truncate text-body font-semibold text-primary">{choice.subject}</span>
             <span className="truncate text-caption text-secondary">
                 {choice.issuer} · {strings.certificateExpires(choice.notAfter)}
             </span>
@@ -287,14 +317,14 @@ function Certificates({ problem, automatic, onBack }: Readonly<{ problem: string
 
     return (
         <Step title={strings.certificateTitle} hint={strings.certificateHint}>
-            <div className="flex flex-col gap-s3">
+            <div className={stepBody}>
                 {choices?.length === 0 && <Problem id={`${problemId}-none`}>{strings.noCertificate}</Problem>}
                 {choices && choices.length > 0 && (
                     <div
                         role="radiogroup"
                         aria-label={strings.certificateGroup}
                         aria-describedby={shown ? problemId : undefined}
-                        className="flex flex-col gap-s2"
+                        className="flex flex-col gap-[calc(var(--spacing-s1)+var(--spacing-s0))]"
                     >
                         {choices.map((choice) => (
                             <CertificateRow
@@ -307,18 +337,20 @@ function Certificates({ problem, automatic, onBack }: Readonly<{ problem: string
                     </div>
                 )}
                 {shown && <Problem id={problemId}>{shown}</Problem>}
-                <button
-                    type="button"
-                    tabIndex={0}
-                    disabled={selected === null}
-                    onClick={() => selected && signInWith(selected)}
-                    className={primary}
-                >
-                    {strings.signIn}
-                </button>
-                <button type="button" tabIndex={0} onClick={onBack} className={`${plain} self-center`}>
-                    {strings.back}
-                </button>
+                <Footer>
+                    <button
+                        type="button"
+                        tabIndex={0}
+                        disabled={selected === null}
+                        onClick={() => selected && signInWith(selected)}
+                        className={primary}
+                    >
+                        {strings.signIn}
+                    </button>
+                    <button type="button" tabIndex={0} onClick={onBack} className={secondary}>
+                        {strings.back}
+                    </button>
+                </Footer>
             </div>
         </Step>
     );
@@ -328,14 +360,22 @@ function WaitingForCertificate() {
     const first = useFirstFocus<HTMLButtonElement>();
     return (
         <Step title={strings.certificateWaitingTitle} hint={strings.certificateWaitingHint}>
-            <div className="flex flex-col items-center gap-s4">
+            <div className={stepBody}>
                 <output className="flex items-center gap-s2 text-body text-secondary">
                     <BusyIcon aria-hidden className="size-icon text-accent motion-safe:animate-spin" />
                     {strings.certificateWaitingStatus}
                 </output>
-                <button ref={first} type="button" tabIndex={0} onClick={() => cancelSignIn().catch(() => undefined)} className={plain}>
-                    {strings.cancel}
-                </button>
+                <Footer>
+                    <button
+                        ref={first}
+                        type="button"
+                        tabIndex={0}
+                        onClick={() => cancelSignIn().catch(() => undefined)}
+                        className={secondary}
+                    >
+                        {strings.cancel}
+                    </button>
+                </Footer>
             </div>
         </Step>
     );
@@ -348,13 +388,21 @@ function Waiting({ view }: Readonly<{ view: Waiting }>) {
     }
     return (
         <Step title={strings.waitingTitle} hint={<output className="block">{strings.waitingHint(view.provider)}</output>}>
-            <div className="flex flex-col items-center gap-s4">
-                <button ref={first} type="button" tabIndex={0} onClick={() => reopenBrowser().catch(() => undefined)} className={secondary}>
+            <div className={stepBody}>
+                <button
+                    ref={first}
+                    type="button"
+                    tabIndex={0}
+                    onClick={() => reopenBrowser().catch(() => undefined)}
+                    className={`${secondary} self-start`}
+                >
                     {strings.openBrowserAgain}
                 </button>
-                <button type="button" tabIndex={0} onClick={() => cancelSignIn().catch(() => undefined)} className={plain}>
-                    {strings.cancel}
-                </button>
+                <Footer>
+                    <button type="button" tabIndex={0} onClick={() => cancelSignIn().catch(() => undefined)} className={secondary}>
+                        {strings.cancel}
+                    </button>
+                </Footer>
             </div>
         </Step>
     );

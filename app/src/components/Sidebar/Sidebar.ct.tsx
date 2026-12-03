@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/experimental-ct-react';
 import { keyboardReady } from '../../../playwright/focus';
 import { ShellStory } from '../../../playwright/stories';
 import type { Platform } from '../../bridge';
+import { dress, looks, shoot } from '../../../playwright/design';
 
 async function setup(page: import('@playwright/test').Page, os: Platform, reducedMotion: 'reduce' | 'no-preference' = 'no-preference') {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion });
@@ -110,3 +111,20 @@ test('with reduced motion no transition runs', async ({ mount, page }) => {
 
     expect(duration).toBe('0s');
 });
+
+for (const look of looks) {
+    test(`on ${look.os} in ${look.scheme} the sidebar heads the list with the product and the account and counts on its entry`, async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1080, height: 720 });
+        await dress(page, look);
+        await mount(<ShellStory platform={look.os} account={{ kind: 'person', text: 'im-contractor' }} counts={{ second: 1 }} />);
+
+        const nav = page.getByRole('navigation', { name: 'Sections' });
+        await expect(nav.getByText('Identity Manager')).toHaveCSS('text-transform', 'uppercase');
+        await expect(nav.getByText('im-contractor')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Second' })).toContainText('1');
+        await shoot(page, 'shell', look);
+    });
+}

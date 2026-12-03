@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import { useAppInfo } from '../app-info';
 import { type AskedProfile, type InventoryView, type MyRequestView, type PreparedView, type RaProfileChoice, stopWaiting } from '../bridge';
 import { ConfirmDialog } from '../components/ConfirmDialog/ConfirmDialog';
+import { attentionLook } from '../attention';
+import { EndedIcon, LockIcon, PreparedIcon } from '../design-system/icons';
 import { refusal } from '../followed';
 import { strings } from '../strings';
 import { useInventory } from '../useInventory';
 import { Approvals } from './Approvals';
-import { Group, row } from './Group';
+import { Group, GroupRow, primaryButton, secondaryButton } from './Group';
+import { joinFacts } from './certificateParts';
 import { Request } from './Request';
 
 const day = 24 * 60 * 60 * 1000;
-const issueButton = 'h-control shrink-0 rounded-control bg-accent px-s3 text-body text-on-accent';
-const stopButton = 'h-control shrink-0 rounded-control border border-button-edge bg-button px-s3 text-body text-primary';
 
 /** Whether the section has something to show: a request waiting for the person's approval, a certificate prepared in advance, a profile the organization asks for or a request of the person. */
 export const hasRequests = (inventory: InventoryView | null) =>
@@ -36,64 +37,84 @@ export function standing(prepared: PreparedView, now: number): Standing {
     if (expiresAt <= now) {
         return { kind: 'ended' };
     }
-    return { kind: 'ready', days: Math.max(Math.ceil((expiresAt - now) / day), 1) };
+    return {
+        kind: 'ready',
+        days: Math.max(Math.ceil((expiresAt - now) / day), 1),
+    };
 }
 
 function PreparedRow({ prepared, now, onIssue }: Readonly<{ prepared: PreparedView; now: number; onIssue: () => void }>) {
     const state = standing(prepared, now);
-    let middle: string | null = null;
-    if (state.kind === 'ended') {
-        middle = strings.issueWindowEnded;
-    } else if (state.kind === 'locked') {
-        middle = strings.lockedAfterAttempts;
-    } else if (state.days !== null) {
-        middle = strings.issueWithin(state.days);
+    const profile = prepared.raProfile.name;
+    if (state.kind === 'ready') {
+        return (
+            <GroupRow
+                icon={PreparedIcon}
+                tone="accent"
+                name={prepared.name}
+                detail={profile}
+                meta={state.days === null ? undefined : strings.issueWithin(state.days)}
+                buttons={
+                    <button type="button" aria-label={strings.issueNamed(prepared.name)} onClick={onIssue} className={primaryButton}>
+                        {strings.issue}
+                    </button>
+                }
+            />
+        );
     }
+    const locked = state.kind === 'locked';
     return (
-        <li className={row}>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body text-primary">{prepared.name}</span>
-                <span className="text-caption text-secondary">{prepared.raProfile.name}</span>
-            </div>
-            <span className="min-w-0 flex-1 text-body text-secondary">{middle}</span>
-            {state.kind === 'ready' ? (
-                <button type="button" aria-label={strings.issueNamed(prepared.name)} onClick={onIssue} className={issueButton}>
-                    {strings.issue}
-                </button>
-            ) : (
-                <span className="shrink-0 text-caption text-secondary">{strings.askAdministrator}</span>
-            )}
-        </li>
+        <GroupRow
+            icon={locked ? LockIcon : EndedIcon}
+            tone="bad"
+            name={prepared.name}
+            detail={joinFacts(profile, strings.askAdministrator)}
+            meta={locked ? strings.lockedAfterAttempts : strings.issueWindowEnded}
+            metaTone="text-bad"
+        />
     );
 }
 
 function AskedRow({ profile, onRequest }: Readonly<{ profile: AskedProfile; onRequest: () => void }>) {
+    const { Icon, tone } = attentionLook({
+        kind: 'asked',
+        uuid: profile.uuid,
+        name: profile.name,
+    });
     return (
-        <li className={row}>
-            <span className="min-w-0 flex-1 text-body text-primary">{profile.name}</span>
-            <span className="min-w-0 flex-1 text-body text-secondary">{strings.askedHint}</span>
-            <button type="button" aria-label={strings.requestNamed(profile.name)} onClick={onRequest} className={issueButton}>
-                {strings.requestEllipsis}
-            </button>
-        </li>
+        <GroupRow
+            icon={Icon}
+            tone={tone}
+            name={profile.name}
+            detail={strings.askedHint}
+            buttons={
+                <button type="button" aria-label={strings.requestNamed(profile.name)} onClick={onRequest} className={primaryButton}>
+                    {strings.requestEllipsis}
+                </button>
+            }
+        />
     );
 }
 
 function RequestRow({ request, onStop }: Readonly<{ request: MyRequestView; onStop: () => void }>) {
+    const { Icon, tone } = attentionLook({
+        kind: 'waiting',
+        label: request.label,
+        state: request.state,
+    });
     return (
-        <li className={row}>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body text-primary">{request.label}</span>
-                <span className="text-caption text-secondary">{strings.requestedAt(request.since)}</span>
-            </div>
-            <span className="flex min-w-0 flex-1 items-center gap-s2 text-body text-primary">
-                <span aria-hidden className="size-s2 shrink-0 rounded-full bg-accent" />
-                {request.state === 'pendingApproval' ? strings.waitingForApproval : strings.beingIssued}
-            </span>
-            <button type="button" aria-label={strings.stopWaitingNamed(request.label)} onClick={onStop} className={stopButton}>
-                {strings.stopWaitingEllipsis}
-            </button>
-        </li>
+        <GroupRow
+            icon={Icon}
+            tone={tone}
+            name={request.label}
+            detail={strings.requestedAt(request.since)}
+            meta={request.state === 'pendingApproval' ? strings.waitingForApproval : strings.beingIssued}
+            buttons={
+                <button type="button" aria-label={strings.stopWaitingNamed(request.label)} onClick={onStop} className={secondaryButton}>
+                    {strings.stopWaitingEllipsis}
+                </button>
+            }
+        />
     );
 }
 
@@ -166,7 +187,7 @@ export function Requests() {
     const summary = strings.requestsSummary(asked.length, approvals.length, ready, requests.length);
 
     return (
-        <div className="flex flex-col gap-s4">
+        <div className="@container flex flex-col gap-s4">
             <header className="flex flex-col gap-s1">
                 <h1 className="text-large-title font-semibold text-primary">{strings.requests}</h1>
                 {summary !== '' && <p className="text-body text-secondary">{summary}</p>}

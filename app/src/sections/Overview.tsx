@@ -9,7 +9,11 @@ import {
     type SummaryView,
 } from '../bridge';
 import { attentionDetail, attentionLook, waitingDetail } from '../attention';
-import { ExpiredIcon, ExpiringIcon, FineIcon, type Icon, NotInIlmIcon, SignInKeyIcon } from '../design-system/icons';
+import { CardRowBody } from '../components/CardRow/CardRow';
+import { IconTile } from '../components/IconTile/IconTile';
+import { SectionHeading } from '../components/SectionHeading/SectionHeading';
+import type { Tone } from '../components/tone';
+import { AlarmIcon, CertificateIcon, ExpiredIcon, FineIcon, type Icon, NotInIlmIcon } from '../design-system/icons';
 import { useIlmWaiting } from '../ilm-waiting';
 import { useNavigation } from '../navigation';
 import { strings } from '../strings';
@@ -22,19 +26,20 @@ import { SyncLine } from './certificateParts';
 type System = 'macos' | 'windows';
 
 const secondary = 'h-control shrink-0 rounded-control border border-button-edge bg-button px-s3 text-body text-primary';
-const panel = 'rounded-window border border-separator bg-card';
-const heading = 'text-caption font-semibold text-secondary';
-const chartHeight = 56;
+const primary = 'h-control shrink-0 rounded-control bg-accent px-s3 text-body text-on-accent';
+const panel = 'rounded-panel border border-panel-edge bg-panel';
+const barMax = 64;
+const rowClass = 'flex items-center gap-s3 px-s2';
 
-function Tile({ count, label, Icon, tone }: Readonly<{ count: number; label: string; Icon: Icon; tone: string }>) {
+function Tile({ count, label, Icon, tone }: Readonly<{ count: number; label: string; Icon: Icon; tone: Tone }>) {
     const muted = count === 0;
     return (
-        <li className={`flex flex-col gap-s1 p-s3 ${panel}`}>
-            <span className={`text-large-title font-semibold ${muted ? 'text-tertiary' : 'text-primary'}`}>{count}</span>
-            <span className={`flex items-center gap-s1 text-body ${muted ? 'text-tertiary' : 'text-secondary'}`}>
-                <Icon aria-hidden className={`size-icon shrink-0 ${muted ? '' : tone}`} />
-                {label}
+        <li className={`flex flex-col gap-s1 p-s4 ${panel}`}>
+            <span className="flex items-center justify-between">
+                <span className={`text-large-title font-semibold ${muted ? 'text-tertiary' : 'text-primary'}`}>{count}</span>
+                <IconTile icon={Icon} tone={tone} size="small" />
             </span>
+            <span className={`text-body ${muted ? 'text-tertiary' : 'text-secondary'}`}>{label}</span>
         </li>
     );
 }
@@ -42,11 +47,11 @@ function Tile({ count, label, Icon, tone }: Readonly<{ count: number; label: str
 function Tiles({ summary }: Readonly<{ summary: SummaryView }>) {
     const { valid, expiring, expired, notInIlm } = summary.counts;
     return (
-        <ul aria-label={strings.countsLabel} className="grid grid-flow-col auto-cols-fr gap-s3">
-            <Tile count={valid} label={strings.valid} Icon={FineIcon} tone="text-fine" />
-            <Tile count={expiring} label={strings.expiringSoon} Icon={ExpiringIcon} tone="text-attention" />
-            <Tile count={expired} label={strings.expired} Icon={ExpiredIcon} tone="text-bad" />
-            {notInIlm !== null && <Tile count={notInIlm} label={strings.notInIlm} Icon={NotInIlmIcon} tone="text-secondary" />}
+        <ul aria-label={strings.countsLabel} className="grid grid-cols-4 gap-s3">
+            <Tile count={valid} label={strings.valid} Icon={FineIcon} tone="fine" />
+            <Tile count={expiring} label={strings.expiringSoon} Icon={AlarmIcon} tone="attention" />
+            <Tile count={expired} label={strings.expired} Icon={ExpiredIcon} tone="bad" />
+            {notInIlm !== null && <Tile count={notInIlm} label={strings.notInIlm} Icon={NotInIlmIcon} tone="wait" />}
         </ul>
     );
 }
@@ -70,7 +75,7 @@ interface Unmatched {
 function Row({ item, unmatched, system }: Readonly<{ item: Problem; unmatched: Unmatched; system: System }>) {
     const { showCertificate } = useNavigation();
     const { progress, renew } = useRenewNow();
-    const { Icon, tone, textTone } = attentionLook(item);
+    const { Icon, tone, detailTone } = attentionLook(item);
     const names = unmatched.certificates.map((certificate) => certificate.name);
     let title: string;
     let detail: string | null = null;
@@ -85,16 +90,16 @@ function Row({ item, unmatched, system }: Readonly<{ item: Problem; unmatched: U
         action = { label: strings.show, name: strings.showCertificate(item.name), run: () => showCertificate(item.fingerprint) };
     }
     const renewable = item.kind === 'expiring' && item.renewable && progress?.kind !== 'working' && progress?.kind !== 'done';
-    return (
-        <li className="flex items-center gap-s3 px-s3 py-s2">
-            <Icon aria-hidden className={`size-icon shrink-0 ${tone}`} />
-            <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body text-primary">{title}</span>
-                {detail !== null && <span className={`text-caption ${textTone}`}>{detail}</span>}
-                <RenewStatus progress={progress} />
-            </div>
+    const buttons = (action || renewable) && (
+        <span className="flex items-center gap-s2">
             {action && (
-                <button tabIndex={0} type="button" aria-label={action.name} onClick={action.run} className={secondary}>
+                <button
+                    tabIndex={0}
+                    type="button"
+                    aria-label={action.name}
+                    onClick={action.run}
+                    className={item.kind === 'notInIlm' ? primary : secondary}
+                >
                     {action.label}
                 </button>
             )}
@@ -110,6 +115,21 @@ function Row({ item, unmatched, system }: Readonly<{ item: Problem; unmatched: U
                     {progress?.kind === 'busy' ? strings.renewing : strings.renew}
                 </button>
             )}
+        </span>
+    );
+    return (
+        <li>
+            <div className={rowClass}>
+                <CardRowBody
+                    icon={Icon}
+                    tone={tone}
+                    name={title}
+                    detail={detail ?? undefined}
+                    detailTone={detailTone}
+                    status={<RenewStatus progress={progress} />}
+                    trailing={buttons || undefined}
+                />
+            </div>
         </li>
     );
 }
@@ -118,18 +138,20 @@ function Progress({ requests }: Readonly<{ requests: Waiting[] }>) {
     const id = useId();
     return (
         <section aria-labelledby={id} className="flex flex-col gap-s2">
-            <h2 id={id} className={heading}>
-                {strings.requestsInProgress}
-            </h2>
-            <ul className={`flex flex-col divide-y divide-separator ${panel}`}>
+            <SectionHeading id={id} title={strings.requestsInProgress} />
+            <ul className={`p-s1 ${panel}`}>
                 {requests.map((item) => {
-                    const { Icon, tone, textTone } = attentionLook(item);
+                    const { Icon, tone, detailTone } = attentionLook(item);
                     return (
-                        <li key={item.label} className="flex items-center gap-s3 px-s3 py-s2">
-                            <Icon aria-hidden className={`size-icon shrink-0 ${tone}`} />
-                            <div className="flex min-w-0 flex-1 flex-col">
-                                <span className="text-body text-primary">{item.label}</span>
-                                <span className={`text-caption ${textTone}`}>{waitingDetail(item)}</span>
+                        <li key={item.label}>
+                            <div className={rowClass}>
+                                <CardRowBody
+                                    icon={Icon}
+                                    tone={tone}
+                                    name={item.label}
+                                    detail={waitingDetail(item)}
+                                    detailTone={detailTone}
+                                />
                             </div>
                         </li>
                     );
@@ -143,16 +165,14 @@ function Attention({ items, unmatched, system }: Readonly<{ items: Problem[]; un
     const id = useId();
     return (
         <section aria-labelledby={id} className="flex flex-col gap-s2">
-            <h2 id={id} className={heading}>
-                {strings.needsAttention}
-            </h2>
+            <SectionHeading id={id} title={strings.needsAttention} />
             {items.length === 0 ? (
-                <p className={`flex items-center gap-s2 px-s3 py-s3 text-body text-primary ${panel}`}>
+                <p className={`flex items-center gap-s2 p-s4 text-body text-primary ${panel}`}>
                     <FineIcon aria-hidden className="size-icon shrink-0 text-fine" />
                     {strings.nothingNeedsAttention}
                 </p>
             ) : (
-                <ul className={`flex flex-col divide-y divide-separator ${panel}`}>
+                <ul className={`p-s1 ${panel}`}>
                     {items.map((item) => (
                         <Row
                             key={item.kind === 'notInIlm' ? item.kind : `${item.kind}:${item.fingerprint}`}
@@ -179,20 +199,27 @@ function Chart({ summary }: Readonly<{ summary: SummaryView }>) {
     const expiring = summary.attention.filter((item) => item.kind === 'expiring');
     return (
         <section aria-labelledby={id} className="flex flex-col gap-s2">
-            <h2 id={id} className={heading}>
-                {strings.expiryChart}
-            </h2>
-            <div className={`flex flex-col gap-s3 p-s4 ${panel}`}>
+            <SectionHeading id={id} title={strings.expiryChart} />
+            <div className={`flex flex-col px-s5 py-s4 ${panel}`}>
                 <ol aria-label={strings.expiryChartLabel} className="grid grid-cols-12 items-end gap-s2">
                     {months.map(({ count, at }, index) => (
                         <li key={at} className="flex flex-col items-center gap-s1 text-caption">
-                            <span className={count > 0 ? 'font-semibold text-primary' : 'text-tertiary'}>{count}</span>
-                            <span className="flex items-end" style={{ height: chartHeight }}>
-                                <span
-                                    aria-hidden
-                                    className={`w-s4 rounded-t-control ${count > 0 ? 'bg-accent' : 'bg-separator'}`}
-                                    style={{ height: count > 0 ? Math.max((count / most) * chartHeight, 4) : 2 }}
-                                />
+                            <span
+                                className="flex flex-col items-center justify-end gap-s1"
+                                style={{ height: `calc(${barMax}px + 1lh + var(--spacing-s1))` }}
+                            >
+                                {count > 0 ? (
+                                    <>
+                                        <span className="font-semibold text-primary">{count}</span>
+                                        <span
+                                            aria-hidden
+                                            className="w-s4 rounded-t-control bg-accent"
+                                            style={{ height: Math.max((count / most) * barMax, 4) }}
+                                        />
+                                    </>
+                                ) : (
+                                    <span className="sr-only">{count}</span>
+                                )}
                             </span>
                             <span className={index === 0 ? 'font-semibold text-primary' : 'text-secondary'}>{strings.month(at)}</span>
                         </li>
@@ -201,7 +228,7 @@ function Chart({ summary }: Readonly<{ summary: SummaryView }>) {
                 {expiring.length > 0 && (
                     <ul
                         aria-label={strings.expiringList}
-                        className="flex flex-col gap-s1 border-t border-separator pt-s3 text-body text-secondary"
+                        className="mt-s3 flex flex-col gap-s1 border-t border-separator pt-s3 text-body text-secondary"
                     >
                         {expiring.map((item) => (
                             <li key={item.fingerprint}>
@@ -255,7 +282,7 @@ export function Overview() {
         summary !== null && problems.length === 0 && summary.counts.valid + summary.counts.expiring + summary.counts.expired === 0;
 
     return (
-        <div className="flex flex-col gap-s4">
+        <div className="@container flex min-h-full flex-col gap-s4">
             <header className="flex flex-col gap-s1">
                 <h1 className="text-large-title font-semibold text-primary">{strings.overview}</h1>
                 {inventory && <SyncLine inventory={inventory} onSync={sync} />}
@@ -268,10 +295,10 @@ export function Overview() {
             {summary && <Tiles summary={summary} />}
             {requests.length > 0 && <Progress requests={requests} />}
             {summary && empty && (
-                <p className={`flex items-center gap-s2 px-s3 py-s3 text-body text-secondary ${panel}`}>
-                    <SignInKeyIcon aria-hidden className="size-icon shrink-0" />
-                    {strings.noCertificatesWithKey(system)}
-                </p>
+                <div className={`flex flex-1 flex-col items-center justify-center gap-s3 p-s5 ${panel}`}>
+                    <IconTile icon={CertificateIcon} tone="accent" size="large" />
+                    <p className="text-body text-secondary">{strings.noCertificatesWithKey(system)}</p>
+                </div>
             )}
             {summary && !empty && (
                 <>

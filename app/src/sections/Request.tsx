@@ -29,7 +29,10 @@ import { AttributeForm, type AttributeState } from '../components/AttributeForm/
 import { textOf } from '../components/AttributeForm/values';
 import { TextField } from '../components/TextField/TextField';
 import { Select } from '../components/Switch/Select';
-import { BusyIcon, ExpiredIcon, ExpiringIcon, FineIcon, WarningIcon } from '../design-system/icons';
+import { FactRow } from '../components/FactRow/FactRow';
+import { IconTile } from '../components/IconTile/IconTile';
+import type { Tone } from '../components/tone';
+import { BusyIcon, CheckIcon, ExpiredIcon, ExpiringIcon, FineIcon, WarningIcon } from '../design-system/icons';
 import { strings } from '../strings';
 
 type FormKind = 'request' | 'issue' | 'custom';
@@ -109,15 +112,21 @@ function Stepper({ step, steps }: Readonly<{ step: Step; steps: Step[] }>) {
             {steps.map((name, index) => {
                 const done = index < at;
                 const current = index === at;
+                let label = 'text-secondary';
+                if (current) {
+                    label = 'font-semibold text-primary';
+                } else if (done) {
+                    label = 'text-primary';
+                }
                 return (
                     <li key={name} aria-current={current ? 'step' : undefined} className="flex flex-1 items-center gap-s2 last:flex-none">
                         <span
                             aria-hidden
-                            className={`flex size-icon shrink-0 items-center justify-center rounded-full border text-caption ${done || current ? 'border-accent bg-accent text-on-accent' : 'border-separator text-secondary'}`}
+                            className={`flex size-tile-icon shrink-0 items-center justify-center rounded-pill border text-caption ${done || current ? 'border-accent bg-accent text-on-accent' : 'border-button-edge bg-button text-secondary'}`}
                         >
-                            {done ? '✓' : index + 1}
+                            {done ? <CheckIcon className="size-icon-small" /> : index + 1}
                         </span>
-                        <span className={`text-body ${current ? 'text-primary' : 'text-secondary'}`}>
+                        <span className={`text-body ${label}`}>
                             {strings.requestStepNames[stepOrder.indexOf(name)]}
                             {done && <span className="sr-only">{`, ${strings.stepDone}`}</span>}
                         </span>
@@ -142,13 +151,19 @@ function Cards({
     cards,
     value,
     onChange,
-}: Readonly<{ label: string; name: string; cards: Card[]; value: string; onChange: (value: string) => void }>) {
+}: Readonly<{
+    label: string;
+    name: string;
+    cards: Card[];
+    value: string;
+    onChange: (value: string) => void;
+}>) {
     return (
         <div role="radiogroup" aria-label={label} className="flex flex-col gap-s3">
             {cards.map((card) => (
                 <label
                     key={card.value}
-                    className="flex cursor-pointer items-center gap-s3 rounded-control border border-separator px-s3 py-s3 has-checked:border-accent has-checked:bg-row-current"
+                    className="flex cursor-pointer items-start gap-s3 rounded-control border border-panel-edge bg-panel px-s3 py-s3 has-checked:border-accent has-checked:bg-accent-tint"
                 >
                     <input
                         type="radio"
@@ -156,31 +171,34 @@ function Cards({
                         value={card.value}
                         checked={card.value === value}
                         onChange={() => onChange(card.value)}
-                        className="size-icon shrink-0 accent-accent"
+                        className="mt-s0 size-icon shrink-0 accent-accent"
                     />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-body text-primary">{card.title}</span>
+                    <span className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-s2">
+                        <span className="text-body font-semibold text-primary">{card.title}</span>
                         {card.lines.map((line) => (
-                            <span key={line} className="text-caption text-secondary">
+                            <span key={line} className="col-span-2 text-caption text-secondary">
                                 {line}
                             </span>
                         ))}
+                        {card.chip && (
+                            <span className="col-start-2 row-start-1 justify-self-start rounded-pill bg-accent-tint px-s2 text-caption text-pill-accent">
+                                {card.chip}
+                            </span>
+                        )}
                     </span>
-                    {card.chip && <span className="rounded-control bg-row-current px-s2 text-caption text-primary">{card.chip}</span>}
                 </label>
             ))}
         </div>
     );
 }
 
-function Rows({ rows }: Readonly<{ rows: [string, string][] }>) {
+function Rows({ rows, panel = false }: Readonly<{ rows: [string, string][]; panel?: boolean }>) {
     return (
-        <dl className="flex flex-col divide-y divide-separator rounded-control border border-separator">
+        <dl className={`flex flex-col ${panel ? 'rounded-panel border border-panel-edge bg-panel px-s3 py-s1' : ''}`}>
             {rows.map(([name, text], at) => (
-                <div key={`${at}-${name}`} className="flex gap-s3 px-s3 py-s2 text-body">
-                    <dt className="w-1/3 shrink-0 text-secondary">{name}</dt>
-                    <dd className="min-w-0 flex-1 text-primary">{text}</dd>
-                </div>
+                <FactRow key={`${at}-${name}`} label={name}>
+                    {text}
+                </FactRow>
             ))}
         </dl>
     );
@@ -198,10 +216,10 @@ function PreparedGroup({ prepared }: Readonly<{ prepared: PreparedView | undefin
     ]);
     return (
         <section aria-labelledby={id} className="flex flex-col gap-s3">
-            <h3 id={id} className="border-b border-separator pb-s1 text-body font-semibold text-primary">
+            <h3 id={id} className="text-title font-semibold text-primary">
                 {strings.preparedBy}
             </h3>
-            <Rows rows={[...rows, [strings.raProfileLabel, prepared.raProfile.name]]} />
+            <Rows panel rows={[...rows, [strings.raProfileLabel, prepared.raProfile.name]]} />
         </section>
     );
 }
@@ -238,18 +256,18 @@ function FormGroup({
 
 function Refused({ refusal }: Readonly<{ refusal: Refusal }>) {
     return (
-        <div role="alert" className="flex items-start gap-s2 rounded-control border border-bad px-s3 py-s2">
-            <WarningIcon aria-hidden className="mt-[2px] size-icon shrink-0 text-bad" />
+        <div role="alert" className="flex items-start gap-s2 rounded-control bg-bad-tint px-s3 py-s2">
+            <WarningIcon aria-hidden className="mt-s0 size-icon shrink-0 text-bad" />
             <div className="flex min-w-0 flex-col">
-                <p className="text-body font-semibold text-primary">{strings.requestRefused}</p>
+                <p className="text-body font-semibold text-bad">{strings.requestRefused}</p>
                 {refusal.messages.length > 0 ? (
                     refusal.messages.map((message) => (
-                        <p key={message} className="text-body text-secondary">
+                        <p key={message} className="text-caption text-primary">
                             {message}
                         </p>
                     ))
                 ) : (
-                    <p className="text-body text-secondary">{strings.attributesNeedAttention}</p>
+                    <p className="text-caption text-primary">{strings.attributesNeedAttention}</p>
                 )}
             </div>
         </div>
@@ -259,13 +277,13 @@ function Refused({ refusal }: Readonly<{ refusal: Refusal }>) {
 /** How a followed request ended, or that it is still going. */
 function Outcome({ view, label, platform }: Readonly<{ view: FollowView; label: string; platform: Platform }>) {
     let Icon = ExpiringIcon;
-    let tone = 'text-accent';
+    let tone: Tone = 'accent';
     let title: string = strings.issuing;
     let lines: string[] = [strings.installWhenIssued];
     let rows: [string, string][] = [];
     if (view.state === 'installed') {
         Icon = FineIcon;
-        tone = 'text-fine';
+        tone = 'fine';
         title = strings.installedTitle;
         lines = [strings.installedIn(label, platform)];
         rows = [
@@ -276,19 +294,19 @@ function Outcome({ view, label, platform }: Readonly<{ view: FollowView; label: 
         title = strings.waitingForApproval;
     } else if (view.state === 'ended') {
         Icon = ExpiredIcon;
-        tone = 'text-bad';
+        tone = 'bad';
         title = view.reason === 'rejected' ? strings.requestRejected : strings.requestNotIssued;
         lines = [];
     } else if (view.state === 'notInstalled') {
         Icon = WarningIcon;
-        tone = 'text-attention';
+        tone = 'attention';
         title = view.cause === 'otherKey' ? strings.requestOtherKey : strings.requestIssuedNotInstalled;
         lines = [];
     }
     return (
-        <div className="flex flex-1 flex-col items-center justify-center gap-s3 text-center">
-            <Icon aria-hidden className={`size-toolbar-icon ${tone}`} />
-            <h3 key={title} ref={focusNode} tabIndex={-1} className="text-title font-semibold text-primary outline-none">
+        <div className="flex flex-col items-center gap-s2 py-s3 text-center">
+            <IconTile icon={Icon} tone={tone} size="large" />
+            <h3 key={title} ref={focusNode} tabIndex={-1} className="mt-s2 text-title2 font-semibold text-primary outline-none">
                 {title}
             </h3>
             {lines.map((line) => (
@@ -297,8 +315,8 @@ function Outcome({ view, label, platform }: Readonly<{ view: FollowView; label: 
                 </p>
             ))}
             {rows.length > 0 && (
-                <div className="w-full">
-                    <Rows rows={rows} />
+                <div className="mt-s2 w-full text-left">
+                    <Rows panel rows={rows} />
                 </div>
             )}
         </div>
@@ -543,7 +561,7 @@ export function Request({
     };
 
     const footer = (confirm: ReactNode, back: ReactNode) => (
-        <div className="flex items-center justify-end gap-s2 border-t border-separator pt-s3">
+        <div className="flex items-center justify-end gap-s2 pt-s1">
             {platform === 'macos' ? (
                 <>
                     {back}
@@ -559,7 +577,7 @@ export function Request({
     );
     const wide = platform === 'macos' ? '' : ' flex-1';
     const cancelButton = (
-        <button type="button" onClick={onClose} className={secondary + wide}>
+        <button type="button" onClick={onClose} className={`${secondary}${wide}${platform === 'macos' ? ' mr-auto' : ''}`}>
             {strings.cancel}
         </button>
     );
@@ -582,10 +600,13 @@ export function Request({
     }));
     const where = strings.keyPlace(storage ?? '', platform);
     const sheet = sheetOf(prepared, chosen, subjectOf(forms?.request ?? null, states.request?.values));
-    const title = (text: string) => (
-        <h3 key={text} ref={focusNode} tabIndex={-1} className="text-title font-semibold text-primary outline-none">
-            {text}
-        </h3>
+    const title = (text: string, caption?: string) => (
+        <div className="flex flex-col">
+            <h3 key={text} ref={focusNode} tabIndex={-1} className="text-title font-semibold text-primary outline-none">
+                {text}
+            </h3>
+            {caption && <p className="text-caption text-secondary">{caption}</p>}
+        </div>
     );
 
     let body: ReactNode = null;
@@ -601,8 +622,7 @@ export function Request({
     } else if (step === 'profile') {
         body = (
             <>
-                {title(strings.chooseProfile)}
-                <p className="text-body text-secondary">{strings.chooseProfileHint}</p>
+                {title(strings.chooseProfile, strings.chooseProfileHint)}
                 <Cards
                     label={strings.profiles}
                     name="profile"
@@ -628,8 +648,7 @@ export function Request({
     } else if (step === 'key') {
         body = (
             <>
-                {title(strings.keyHome)}
-                <p className="text-body text-secondary">{strings.keyStaysHere(platform)}</p>
+                {title(strings.keyHome, strings.keyStaysHere(platform))}
                 {offersFailed && (
                     <p role="alert" className="text-body text-bad">
                         {strings.offersFailed}
@@ -660,7 +679,7 @@ export function Request({
             <>
                 {title(strings.reviewTitle)}
                 {problem !== null && (
-                    <p role="alert" className="rounded-control border border-bad px-s3 py-s2 text-body text-bad">
+                    <p role="alert" className="rounded-control bg-bad-tint px-s3 py-s2 text-body text-bad">
                         {problem}
                     </p>
                 )}
@@ -684,13 +703,13 @@ export function Request({
                         setChallengeProblems([]);
                     }}
                 />
-                <ol aria-label={strings.requestPlanName} className="flex flex-col gap-s2">
+                <ol
+                    aria-label={strings.requestPlanName}
+                    className="flex flex-col gap-s1 rounded-panel border border-panel-edge bg-panel p-s3"
+                >
                     {strings.requestPlan(where).map((line, index) => (
-                        <li key={line} className="flex items-center gap-s2 text-body text-secondary">
-                            <span
-                                aria-hidden
-                                className="flex size-icon shrink-0 items-center justify-center rounded-full bg-row-current text-caption"
-                            >
+                        <li key={line} className="flex items-start gap-s2 text-caption text-secondary">
+                            <span aria-hidden className="w-s3 shrink-0 after:content-['.']">
                                 {index + 1}
                             </span>
                             {line}
@@ -760,13 +779,13 @@ export function Request({
                     onClose();
                 }
             }}
-            className="m-auto box-content flex h-wizard max-h-[85vh] w-wizard flex-col gap-s3 rounded-window border border-separator bg-surface p-s5 text-primary backdrop:bg-primary/40"
+            className="m-auto box-border flex max-h-[85vh] w-wizard flex-col gap-s3 rounded-window border border-separator bg-surface p-s5 text-primary shadow-xl backdrop:bg-primary/40"
         >
             <h2 id={titleId} className="text-title font-semibold text-primary">
                 {sheet.title}
             </h2>
             {step !== 'result' && <Stepper step={step} steps={sheet.steps} />}
-            <div className="flex min-h-0 flex-1 flex-col gap-s3 overflow-y-auto">
+            <div className="-mx-s1 flex min-h-0 flex-1 flex-col gap-s3 overflow-y-auto px-s1">
                 {attributes}
                 {body}
             </div>
@@ -786,7 +805,12 @@ function firstOpened(prepared: PreparedView | undefined, profiles: RaProfileChoi
 }
 
 /** What the sheet says for a new request, or for completing `prepared`, whose subject is the registered one. */
-type Sheet = { title: string; steps: Step[]; confirm: string; reviewed: [string, string][] };
+type Sheet = {
+    title: string;
+    steps: Step[];
+    confirm: string;
+    reviewed: [string, string][];
+};
 
 function sheetOf(prepared: PreparedView | undefined, chosen: RaProfileChoice | undefined, requested: string): Sheet {
     if (prepared) {
@@ -827,7 +851,10 @@ function placeOf(failure: RequestFailure, prepared: boolean): FailurePlace {
         return { kind: 'challenge', messages: failure.messages };
     }
     if (failure.kind === 'message') {
-        return { kind: 'review', message: failure.message || strings.requestFailed };
+        return {
+            kind: 'review',
+            message: failure.message || strings.requestFailed,
+        };
     }
     return {
         kind: 'attributes',
@@ -877,7 +904,7 @@ function ChallengeField({
     const invalid = problems.length > 0;
     return (
         <div className="flex flex-col gap-s1">
-            <label htmlFor={id} className="text-caption font-semibold text-secondary">
+            <label htmlFor={id} className="text-caption text-secondary">
                 {strings.challenge}
             </label>
             <TextField
@@ -914,11 +941,19 @@ function closeAll(forms: RequestFormsView) {
     }
 }
 
-function KeyTypeChoice({ types, value, onChange }: Readonly<{ types: KeyTypeId[]; value: string; onChange: (value: string) => void }>) {
+function KeyTypeChoice({
+    types,
+    value,
+    onChange,
+}: Readonly<{
+    types: KeyTypeId[];
+    value: string;
+    onChange: (value: string) => void;
+}>) {
     const id = useId();
     return (
         <div className="flex flex-col gap-s1">
-            <label htmlFor={id} className="text-caption font-semibold text-secondary">
+            <label htmlFor={id} className="text-caption text-secondary">
                 {strings.keyType}
             </label>
             <Select id={id} value={value} options={types} label={(type) => strings.keyTypeNames[type] ?? type} onChange={onChange} fill />

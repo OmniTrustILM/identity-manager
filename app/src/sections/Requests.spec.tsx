@@ -85,7 +85,7 @@ const text = () => container.textContent ?? '';
 const groups = () => [...container.querySelectorAll('h2')].map((heading) => heading.textContent);
 const rows = (group: string) => {
     const heading = [...container.querySelectorAll('h2')].find((candidate) => candidate.textContent === group);
-    return [...(heading?.parentElement?.querySelectorAll('li') ?? [])].map((row) => row.textContent);
+    return [...(heading?.closest('section')?.querySelectorAll('li') ?? [])].map((row) => row.textContent);
 };
 
 test('the section is wanted when the inventory has prepared certificates or requests', () => {
@@ -138,8 +138,8 @@ test('the page lists what is ready and what is in progress, with the counts in t
     expect(groups()).toEqual(['Ready for you to issue', 'My requests']);
     expect(rows('Ready for you to issue')).toEqual([
         'VPN gateway accessCorporate VPNIssue within 6 daysIssue…',
-        'Wi-Fi laptopCorporate Wi-FiIssue window endedAsk your administrator',
-        'Remote desktopCorporate VPNLocked after too many attemptsAsk your administrator',
+        'Wi-Fi laptopCorporate Wi-Fi\u00a0\u00b7 Ask your administratorIssue window ended',
+        'Remote desktopCorporate VPN\u00a0\u00b7 Ask your administratorLocked after too many attempts',
         'No registrationCorporate VPNIssue…',
     ]);
     expect(rows('My requests')[0]).toBe(`S/MIME emailRequested ${strings.time(since)}Waiting for approvalStop waiting…`);

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/experimental-ct-react';
 import { type Renewing, TraySummaryStory } from '../../../playwright/stories';
 import type { Locator, Page } from '@playwright/test';
+import { dress, looks, shoot } from '../../../playwright/design';
 import { keyboardReady } from '../../../playwright/focus';
 import { attentionItems, summary } from '../../../playwright/ilm';
 import type { AttentionItemView, Platform, SessionView, SummaryView } from '../../bridge';
@@ -179,10 +180,6 @@ const items = [
     attentionItems.later,
     { kind: 'notInIlm' as const, count: 3 },
 ];
-const attention: Record<'macos' | 'windows', Record<Scheme, string>> = {
-    macos: { light: 'rgb(201, 52, 0)', dark: 'rgb(255, 159, 10)' },
-    windows: { light: 'rgb(157, 93, 0)', dark: 'rgb(252, 225, 0)' },
-};
 const bad: Record<'macos' | 'windows', Record<Scheme, string>> = {
     macos: { light: 'rgb(200, 16, 28)', dark: 'rgb(255, 130, 121)' },
     windows: { light: 'rgb(189, 38, 25)', dark: 'rgb(255, 153, 164)' },
@@ -208,18 +205,26 @@ for (const os of ['macos', 'windows'] as const) {
                     const found = [...document.querySelectorAll('button[data-item] span, p')].find((span) => span.textContent === text);
                     return found && getComputedStyle(found).color;
                 };
+                const probe = (className: string) => {
+                    const element = document.createElement('span');
+                    element.className = className;
+                    document.body.append(element);
+                    const value = getComputedStyle(element).color;
+                    element.remove();
+                    return value;
+                };
                 const first = document.querySelector('button[data-item]') as HTMLElement;
                 return {
                     revoked: colour('Revoked in ILM'),
                     note: colour('Needs attention'),
-                    item: getComputedStyle(first).backgroundColor,
-                    page: getComputedStyle(document.body).backgroundColor,
+                    secondary: probe('text-secondary'),
+                    list: getComputedStyle(first.closest('ul') as HTMLElement).backgroundColor,
                     width: first.getBoundingClientRect().width,
                 };
             });
             expect(colours.revoked).toBe(bad[os][scheme]);
-            expect(colours.note).toBe(attention[os][scheme]);
-            expect(colours.item).not.toBe('rgba(0, 0, 0, 0)');
+            expect(colours.note).toBe(colours.secondary);
+            expect(colours.list).not.toBe('rgba(0, 0, 0, 0)');
             expect(colours.width).toBeGreaterThan(280);
         });
     }
@@ -329,7 +334,7 @@ test('a refused Renew says why in the tray', async ({ mount, page }) => {
     await expect(page.getByRole('alert')).toHaveText('ILM does not allow this.');
 });
 
-test('a profile the organization asks for says so under its name, has the inbox icon in the accent colour and opens the requests', async ({
+test('a profile the organization asks for says so under its name, has the bell icon in the accent colour and opens the requests', async ({
     mount,
     page,
 }) => {
@@ -344,6 +349,7 @@ test('a profile the organization asks for says so under its name, has the inbox 
     await expect(item).toBeVisible();
     const colours = await item.evaluate((element) => {
         const icon = element.querySelector('svg') as SVGElement;
+        const tile = element.querySelector('[data-size]') as HTMLElement;
         const colour = (className: string) => {
             const probe = document.createElement('span');
             probe.className = className;
@@ -354,17 +360,80 @@ test('a profile the organization asks for says so under its name, has the inbox 
         };
         const caption = element.querySelector('.text-caption') as HTMLElement;
         return {
-            icon: getComputedStyle(icon).color,
+            icon: getComputedStyle(tile).color,
             accent: colour('text-accent'),
             caption: getComputedStyle(caption).color,
             secondary: colour('text-secondary'),
-            inbox: icon.classList.contains('lucide-inbox'),
+            bell: icon.classList.contains('lucide-bell'),
         };
     });
-    expect(colours.inbox).toBe(true);
+    expect(colours.bell).toBe(true);
     expect(colours.icon).toBe(colours.accent);
     expect(colours.caption).toBe(colours.secondary);
     await expect(page.getByText('Needs attention')).toHaveCount(0);
     await item.click();
     await expect.poll(() => seen).toContainEqual({ command: 'open_main_window', args: { target: 'requests' } });
 });
+
+const proof: AttentionItemView[] = [
+    attentionItems.revoked,
+    attentionItems.expired,
+    { ...renewableItem, name: 'localhost', fingerprint: 'LO:localhost' },
+    attentionItems.later,
+    { kind: 'notInIlm', count: 3 },
+];
+const unreachableView: SessionView = { state: 'unreachable', address: 'https://develop-02.example.com', problem: 'timed out' };
+const shown = { session: signedIn, summary: summary(proof) };
+
+const states: [string, Story, string?][] = [
+    ['not-signed-in', { session: { ...signedOut, problem: null, again: false } }],
+    ['signed-in', { session: signedIn, summary: summary([]) }],
+    ['cannot-reach', { session: unreachableView, summary: summary([], { checkedAt: null }) }],
+    ['signed-out', { session: signedOut }],
+    ['locked', { session: { state: 'locked' } }],
+    ['counts', { session: signedIn, summary: summary([]) }],
+    ['attention', shown],
+    ['offline', { session: { ...signedIn, unreachable: true }, summary: summary(proof) }],
+    ['renew', { ...shown, renewing: { follow: { state: 'waiting', stage: 'pendingApproval' } } }, 'Renew localhost'],
+    ['asked', { session: signedIn, summary: summary([{ kind: 'asked', uuid: 'ra-1', name: 'Servers' }, ...proof.slice(0, 1)]) }],
+];
+
+for (const [state, story, press] of states) {
+    for (const look of looks.filter(({ os }) => os !== 'linux')) {
+        test(`${state} on ${look.os} in ${look.scheme} clips no text and is as high as it reports`, async ({ mount, page }) => {
+            const reported: number[] = [];
+            await page.setViewportSize({ width: 340, height: 700 });
+            await dress(page, look);
+            await mount(
+                <TraySummaryStory
+                    platform={look.os}
+                    {...story}
+                    seen={(command, args) => {
+                        if (command === 'report_ready') reported.push((args as { report: { height?: number } }).report.height ?? 0);
+                    }}
+                />,
+            );
+            await page.getByRole('heading', { name: 'Identity Manager' }).waitFor();
+            if (story.summary) {
+                await page.getByRole('list', { name: 'Certificates by state' }).waitFor();
+            }
+            if (press) {
+                await page.getByRole('button', { name: press }).click();
+                await expect(page.getByRole('status')).toBeVisible();
+            }
+
+            const measured = await page.evaluate(() => {
+                const clipped = [...document.querySelectorAll<HTMLElement>('h1, p, span, output, button')]
+                    .filter((element) => element.scrollWidth > element.clientWidth && !element.title)
+                    .map((element) => element.textContent);
+                const content = document.querySelector('header')?.parentElement as HTMLElement;
+                return { clipped, height: Math.ceil(content.getBoundingClientRect().height) };
+            });
+            expect(measured.clipped).toEqual([]);
+            expect(reported.at(-1)).toBe(measured.height);
+            // The native tray window is at most 600 tall.
+            expect(measured.height).toBeLessThanOrEqual(600);
+            await shoot(page, `tray-${state}`, look);
+        });
+    }
+}
