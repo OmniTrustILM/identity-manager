@@ -237,11 +237,10 @@ for (const os of ['macos', 'windows'] as const) {
             const names = await question.getByRole('button').allTextContents();
             expect(names).toEqual(os === 'macos' ? ['Keep waiting', 'Stop waiting'] : ['Stop waiting', 'Keep waiting']);
             const stop = question.getByRole('button', { name: 'Stop waiting' });
-            await expect(stop).toBeFocused();
+            const keep = question.getByRole('button', { name: 'Keep waiting' });
+            await expect(keep).toBeFocused();
             expect(await stop.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(
-                await question
-                    .getByRole('button', { name: 'Keep waiting' })
-                    .evaluate((element) => getComputedStyle(element).backgroundColor),
+                await keep.evaluate((element) => getComputedStyle(element).backgroundColor),
             );
             await page.keyboard.press('Escape');
             await expect(question).toBeHidden();

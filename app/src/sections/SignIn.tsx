@@ -68,17 +68,28 @@ function reason(error: unknown): string {
     return String(error) || strings.connectFailed;
 }
 
-/** Connect and Welcome: the address, read-only when the organization sets it, and the step to the choice of provider. */
+/**
+ * Connect and Welcome: the address, read-only when the organization sets it, and the step to the choice of provider.
+ * Focus starts in the field, or on Sign in when there is nothing to type; Sign in takes it back after a failed attempt,
+ * since it loses focus while it is off.
+ */
 function Address({ view, onChoose }: Readonly<{ view: Idle; onChoose: (providers: ProviderChoice[]) => void }>) {
     const id = useId();
     const noteId = `${id}-note`;
     const problemId = `${id}-problem`;
-    const field = useFirstFocus<HTMLInputElement>();
     const managed = view.locked && view.address !== null;
+    const field = useFirstFocus<HTMLInputElement>();
+    const proceed = useRef<HTMLButtonElement>(null);
     const [address, setAddress] = useState(view.address ?? '');
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const shown = error ?? view.problem;
+
+    useEffect(() => {
+        if (managed && !busy && document.activeElement === document.body) {
+            proceed.current?.focus();
+        }
+    }, [managed, busy]);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -110,7 +121,7 @@ function Address({ view, onChoose }: Readonly<{ view: Idle; onChoose: (providers
                     <div className="relative flex items-center">
                         <TextField
                             id={id}
-                            ref={field}
+                            ref={managed ? undefined : field}
                             value={address}
                             readOnly={managed}
                             aria-invalid={shown && !managed ? true : undefined}
@@ -132,7 +143,14 @@ function Address({ view, onChoose }: Readonly<{ view: Idle; onChoose: (providers
                     {shown && <Problem id={problemId}>{shown}</Problem>}
                 </div>
                 <Footer>
-                    <button type="submit" tabIndex={0} disabled={busy || address.trim() === ''} aria-busy={busy} className={primary}>
+                    <button
+                        ref={managed ? proceed : undefined}
+                        type="submit"
+                        tabIndex={0}
+                        disabled={busy || address.trim() === ''}
+                        aria-busy={busy}
+                        className={primary}
+                    >
                         {managed ? strings.signIn : strings.continue}
                     </button>
                 </Footer>

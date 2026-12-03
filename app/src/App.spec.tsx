@@ -553,11 +553,12 @@ test('locked, the summary names the state and offers Unlock', async () => {
 
 test.each([
     ['the username of a person', signedIn, 'alex.morgan'],
-    ['the short fingerprint of a certificate sign-in', { ...signedIn, certificate: '3F:A2:9C:01' }, '3F:A2:9C:01'],
+    ['the ILM user of a certificate sign-in, not its fingerprint', { ...signedIn, certificate: '3F:A2:9C:01' }, 'Alex Morgan'],
 ] as const)('the sidebar names %s', async (_, session, shown) => {
     mainWith(() => session);
 
     await render(<App />);
 
     expect(container.querySelector('nav')?.textContent).toContain(shown);
+    expect(container.querySelector('nav')?.textContent).not.toContain('3F:A2:9C:01');
 });

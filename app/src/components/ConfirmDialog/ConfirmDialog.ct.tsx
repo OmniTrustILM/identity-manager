@@ -27,6 +27,11 @@ for (const look of looks.filter(({ os }) => os !== 'linux')) {
 
             const order = await buttons.allTextContents();
             expect(order.at(look.os === 'macos' ? 0 : -1)).toBe('Cancel');
+            if (!busy) {
+                await expect(
+                    dialog.getByRole('button', { name: variant === 'plain' ? 'Use this certificate' : 'Cancel', exact: true }),
+                ).toBeFocused();
+            }
 
             if (busy) {
                 await expect(buttons.first()).toBeDisabled();

@@ -100,3 +100,9 @@ test('the confirming button has the accent unless the question is destructive', 
     expect(confirmButton().className).toContain('bg-accent');
     expect(confirmButton().className).not.toContain('bg-bad');
 });
+
+test('a destructive question starts with the focus on Cancel, so Enter does not confirm it', async () => {
+    await renderWith(true);
+
+    expect(document.activeElement?.textContent).toBe('Cancel');
+});

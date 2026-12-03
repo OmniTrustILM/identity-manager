@@ -3,7 +3,7 @@ import { CertificateSessionIcon, PersonIcon } from '../../design-system/icons';
 import type { Section } from '../../sections';
 import { strings } from '../../strings';
 
-/** Who is signed in: a person by username, or a certificate sign-in by its short fingerprint. */
+/** Who is signed in: a person by username, or a certificate sign-in by the name of the ILM user. */
 export interface Account {
     kind: 'person' | 'certificate';
     text: string;

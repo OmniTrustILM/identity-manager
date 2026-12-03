@@ -155,7 +155,7 @@ async function renderWith(account?: Account, counts?: Record<string, number>) {
 
 test.each([
     ['a person by username', { kind: 'person', text: 'alex.morgan' }],
-    ['a certificate sign-in by its short fingerprint', { kind: 'certificate', text: '3F:A2:9C:01' }],
+    ['a certificate sign-in by the ILM user', { kind: 'certificate', text: 'Contractor Proof' }],
 ] as const)('names %s under the title', async (_, account) => {
     await renderWith(account);
 

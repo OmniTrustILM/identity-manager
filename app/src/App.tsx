@@ -19,7 +19,7 @@ type SignedInView = Extract<SessionView, { state: 'signedIn' }>;
 function SignedIn({ view, platform }: Readonly<{ view: SignedInView; platform: Platform }>) {
     const { inventory } = useInventory();
     const account = view.certificate
-        ? { kind: 'certificate' as const, text: view.certificate }
+        ? { kind: 'certificate' as const, text: view.person.name }
         : { kind: 'person' as const, text: view.person.username };
     return (
         <Shell

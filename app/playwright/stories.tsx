@@ -357,6 +357,8 @@ type CertificatesProps = StoryProps &
     Readonly<{
         certificates: LocalCertificateView[];
         width?: number;
+        /** The section fills the window height and scrolls in it, as in the shell. */
+        windowHeight?: boolean;
         /** What ILM is known to say; null while it is not known. */
         inventory?: InventoryView | null;
         /** The answers of the In ILM view by "<page>|<search>"; "*" answers any other request. */
@@ -534,6 +536,7 @@ export function CertificatesStory({
     platform,
     certificates,
     width = 1000,
+    windowHeight = false,
     inventory = null,
     pages,
     delays,
@@ -582,7 +585,7 @@ export function CertificatesStory({
     }, [certificates, inventory, pages, delays, refuseSignIn, summary, adding, requesting, renewing]);
     return (
         <AppInfoContext.Provider value={useInfo(platform)}>
-            <main className="bg-surface p-s5" style={{ width }}>
+            <main className={`bg-surface p-s5${windowHeight ? ' h-screen overflow-auto' : ''}`} style={{ width }}>
                 <Certificates />
             </main>
         </AppInfoContext.Provider>

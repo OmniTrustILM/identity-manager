@@ -621,7 +621,7 @@ export function Certificates() {
     }
 
     return (
-        <div className="@container flex min-h-full flex-col gap-s4">
+        <div className="@container flex h-full flex-col gap-s4">
             <header className="flex items-start justify-between gap-s4">
                 <div className="flex min-w-0 flex-col gap-s1">
                     <h1 className="text-large-title font-semibold text-primary">{strings.certificates}</h1>
@@ -667,8 +667,8 @@ export function Certificates() {
                 </div>
             )}
             {showing === 'local' && state.kind === 'ready' && items.length > 0 && (
-                <div className="flex gap-s4">
-                    <div className={`@container min-w-0 flex-[9] p-s2 ${panel}`}>
+                <div className="flex min-h-0 flex-1 gap-s4">
+                    <div className={`@container min-w-0 flex-[9] overflow-y-auto p-s2 ${panel}`}>
                         <List
                             items={items}
                             selected={selected}
@@ -678,7 +678,11 @@ export function Certificates() {
                             onSelect={(index) => setChosen(items[index]?.fingerprint ?? null)}
                         />
                     </div>
-                    <div className={`@container min-w-0 flex-[8] p-s4 ${panel}`}>
+                    <div
+                        // biome-ignore lint/a11y/noNoninteractiveTabindex: WebKit scrolls the detail by keyboard only through focus, also when it holds no control.
+                        tabIndex={0}
+                        className={`@container min-w-0 flex-[8] overflow-y-auto p-s4 ${panel}`}
+                    >
                         {items[selected] && (
                             <Detail
                                 certificate={items[selected]}
