@@ -503,6 +503,8 @@ for (const os of ['macos', 'windows'] as const) {
                 await expect(area).toBeVisible();
                 if (os === 'macos') {
                     const box = await area.boundingBox();
+                    // The native Settings window is at most 700 tall.
+                    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(700);
                     await page.setViewportSize({ width: window520.width, height: Math.ceil((box?.y ?? 0) + (box?.height ?? 0)) });
                 }
 

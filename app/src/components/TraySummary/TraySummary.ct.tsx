@@ -431,6 +431,8 @@ for (const [state, story, press] of states) {
             });
             expect(measured.clipped).toEqual([]);
             expect(reported.at(-1)).toBe(measured.height);
+            // The native tray window is at most 600 tall.
+            expect(measured.height).toBeLessThanOrEqual(600);
             await shoot(page, `tray-${state}`, look);
         });
     }
