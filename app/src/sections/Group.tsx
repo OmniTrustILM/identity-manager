@@ -54,12 +54,8 @@ export function GroupRow({
             <IconTile icon={icon} tone={tone} />
             <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-s3 border-b border-separator py-s2 group-last:border-b-0 @max-2xl:grid-cols-[minmax(0,1fr)_auto] @max-2xl:gap-x-s2 @max-2xl:gap-y-s1">
                 <span className="flex min-w-0 flex-col">
-                    <span title={name} className="truncate text-body font-semibold text-primary">
-                        {name}
-                    </span>
-                    <span title={detail} className={`truncate text-caption ${detailTone}`}>
-                        {detail}
-                    </span>
+                    <span className="break-words text-body font-semibold text-primary">{name}</span>
+                    <span className={`break-words text-caption ${detailTone}`}>{detail}</span>
                 </span>
                 {meta && (
                     <span

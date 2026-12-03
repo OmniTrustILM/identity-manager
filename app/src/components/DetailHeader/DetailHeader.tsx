@@ -22,7 +22,7 @@ export function DetailHeader({ icon, tone, title, titleId, subtitle, pills }: Re
                 <h2 id={titleId} className="break-words text-title2 font-semibold text-primary">
                     {title}
                 </h2>
-                {subtitle && <p className="text-body text-secondary">{subtitle}</p>}
+                {subtitle && <p className="break-words text-body text-secondary">{subtitle}</p>}
                 {pills && <div className="flex flex-wrap gap-s1 pt-s1">{pills}</div>}
             </div>
         </div>

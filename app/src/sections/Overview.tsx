@@ -280,7 +280,7 @@ export function Overview() {
         summary !== null && problems.length === 0 && summary.counts.valid + summary.counts.expiring + summary.counts.expired === 0;
 
     return (
-        <div className="flex min-h-full flex-col gap-s4">
+        <div className="@container flex min-h-full flex-col gap-s4">
             <header className="flex flex-col gap-s1">
                 <h1 className="text-large-title font-semibold text-primary">{strings.overview}</h1>
                 {inventory && <SyncLine inventory={inventory} onSync={sync} />}
