@@ -8,6 +8,7 @@ const secondary = 'h-button rounded-control border border-button-edge bg-button 
 /**
  * A question over the page with a confirming and a cancelling button, in the order of the system:
  * Cancel first on macOS, the confirming button first on Windows. Escape cancels; the page behind is inert, so focus stays inside.
+ * Focus starts on the confirming button, or on Cancel when the answer cannot be taken back.
  * While busy the question can no longer be withdrawn, so Cancel is off and Escape does nothing.
  */
 export function ConfirmDialog({
@@ -39,11 +40,13 @@ export function ConfirmDialog({
     const messageId = useId();
     const panel = useRef<HTMLDialogElement>(null);
     const confirm = useRef<HTMLButtonElement>(null);
+    const cancel = useRef<HTMLButtonElement>(null);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the dialog opens once; `destructive` only picks the first focus.
     useEffect(() => {
         const before = document.activeElement as HTMLElement | null;
         panel.current?.showModal();
-        confirm.current?.focus();
+        (destructive ? cancel : confirm).current?.focus();
         return () => before?.focus();
     }, []);
 
@@ -74,7 +77,7 @@ export function ConfirmDialog({
         </button>
     );
     const cancelButton = (
-        <button tabIndex={0} type="button" disabled={busy} onClick={onCancel} className={secondary + share}>
+        <button ref={cancel} tabIndex={0} type="button" disabled={busy} onClick={onCancel} className={secondary + share}>
             {cancelLabel}
         </button>
     );

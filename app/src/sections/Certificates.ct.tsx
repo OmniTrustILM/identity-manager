@@ -684,7 +684,7 @@ for (const [name, os, cert, checkbox] of [
 
         const dialog = page.getByRole('dialog', { name: 'Revoke Personal mTLS?' });
         await expect(dialog).toBeVisible();
-        await expect(dialog.getByRole('button', { name: 'Revoke', exact: true })).toBeFocused();
+        await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
         const reason = dialog.getByRole('combobox', { name: 'Reason' });
         await expect(reason).toHaveValue('cessationOfOperation');
         const remove = dialog.getByRole('checkbox', { name: checkbox });
@@ -827,8 +827,62 @@ for (const size of [
             expect(rows.every(Boolean)).toBe(true);
             await shoot(page, `certificates-list-${size.width}`, look);
         });
+
+        test(`at ${size.width} × ${size.height} on ${look.os} in ${look.scheme} list and detail scroll on their own`, async ({
+            mount,
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await dress(page, look);
+            await mount(
+                <CertificatesStory
+                    platform={look.os}
+                    certificates={proofList}
+                    width={size.width - sidebar}
+                    windowHeight
+                    inventory={proofInventory()}
+                    summary={proofSummary}
+                />,
+            );
+            await page.getByRole('option').first().waitFor();
+            const detail = page.locator('section[aria-labelledby="certificate-title"]').locator('..');
+            const scrolled = await detail.evaluate((pane) => {
+                pane.scrollTo({ top: pane.scrollHeight });
+                return pane.scrollTop;
+            });
+            expect(scrolled).toBeGreaterThan(0);
+
+            const main = await page.evaluate(() => {
+                const main = document.querySelector('main') as HTMLElement;
+                return { scrolled: main.scrollTop, overflow: main.scrollHeight - main.clientHeight };
+            });
+            expect(main).toEqual({ scrolled: 0, overflow: 0 });
+            await expect(page.getByRole('heading', { level: 1, name: 'Certificates' })).toBeInViewport();
+            await expect(page.getByRole('option').first()).toBeInViewport();
+            await shoot(page, `certificates-detail-end-${size.width}`, look);
+
+            await page.getByRole('option').first().hover();
+            await page.mouse.wheel(0, 20_000);
+            await expect(page.getByRole('option').last()).toBeInViewport();
+            expect(await detail.evaluate((pane) => pane.scrollTop)).toBe(scrolled);
+        });
     }
 }
+
+test('at 760 × 480 the keyboard reaches the detail after the list and scrolls it', async ({ mount, page }) => {
+    await page.setViewportSize({ width: 760, height: 480 });
+    await mount(<CertificatesStory platform="macos" certificates={proofList} width={760 - sidebar} windowHeight />);
+    await keyboardReady(page);
+    const detail = page.locator('section[aria-labelledby="certificate-title"]').locator('..');
+
+    await page.getByRole('option').first().focus();
+    await page.keyboard.press('Tab');
+    await expect(detail).toBeFocused();
+    await page.keyboard.press('End');
+
+    await expect.poll(() => detail.evaluate((pane) => pane.scrollTop)).toBeGreaterThan(0);
+    await expect(page.getByRole('option').first()).toBeInViewport();
+});
 
 const renewalShots: [string, Partial<RenewalView>, (page: Page) => Promise<void>][] = [
     ['on', {}, async () => undefined],

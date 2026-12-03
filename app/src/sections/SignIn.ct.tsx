@@ -257,6 +257,24 @@ test('the keyboard alone goes through Connect, Choose provider and Waiting', asy
     await expect(page.getByRole('heading', { level: 1, name: 'Choose how to sign in' })).toBeVisible();
 });
 
+test('on Welcome Enter signs in at once: focus is on Sign in, not in the locked address', async ({ mount, page }) => {
+    await open(page, mount, 'windows', 'light', { view: managed, providers });
+    await keyboardReady(page);
+
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Choose how to sign in' })).toBeVisible();
+});
+
+test('on Welcome a failed sign-in gives the focus back to Sign in, so Enter tries again', async ({ mount, page }) => {
+    await open(page, mount, 'windows', 'light', { view: managed, refuse: 'Cannot reach ilm.example.com.' });
+    await keyboardReady(page);
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert')).toHaveText('Cannot reach ilm.example.com.');
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused();
+});
+
 test('Continue stays unavailable until there is an address, and the field is named for a screen reader', async ({ mount, page }) => {
     await open(page, mount, 'windows', 'light', { view: { ...idle, address: null } });
 

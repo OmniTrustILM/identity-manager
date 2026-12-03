@@ -269,6 +269,12 @@ test('the first control of each step has the focus', async () => {
     expect(document.activeElement).toBe(button(strings.openBrowserAgain));
 });
 
+test('on Welcome the address cannot be typed, so Sign in has the focus', async () => {
+    await render(managed);
+
+    expect(document.activeElement).toBe(button(strings.signIn));
+});
+
 test('Enter in the field submits the address', async () => {
     bridge((command) => (command === 'connect' ? one : undefined));
     await render(idle);
