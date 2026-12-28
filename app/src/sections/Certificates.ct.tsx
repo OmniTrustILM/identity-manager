@@ -753,7 +753,8 @@ const proofNames: [string, Partial<LocalCertificateView>][] = [
     ['im-contractor-mac-2', {}],
     ['im-contractor-se', { location: 'secureEnclave' }],
     ['localhost', { uses: [{ kind: 'serverAuth' }] }],
-    ['old-vpn', { notAfter: Date.now() - 30 * day }],
+    // Fixed, so that the width of the shown date does not depend on the day the test runs.
+    ['old-vpn', { notAfter: new Date(2026, 10, 28, 12).getTime() }],
     ['piv-auth', { location: 'smartCard' }],
     ['smime-test', { uses: [{ kind: 'emailProtection' }] }],
     ['vpn-client', {}],

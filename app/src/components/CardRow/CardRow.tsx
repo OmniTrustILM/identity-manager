@@ -62,7 +62,11 @@ export function CardRowBody({
                     )}
                     {status}
                 </span>
-                {trailing && <span className="flex shrink-0 flex-col items-end whitespace-nowrap @max-sm:items-start">{trailing}</span>}
+                {trailing && (
+                    <span className="flex shrink-0 flex-col items-end whitespace-nowrap @max-sm:items-start @max-sm:whitespace-normal">
+                        {trailing}
+                    </span>
+                )}
             </span>
         </>
     );
