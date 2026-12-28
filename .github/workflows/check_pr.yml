@@ -90,6 +90,15 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Hand over the analysis inputs
+        if: matrix.os == 'ubuntu-latest'
+        uses: OmniTrustILM/.github/.github/actions/sonar-inputs@main
+        with:
+          paths: |
+            reports/rust.lcov
+            reports/ui.lcov
+            reports/clippy.json
+
   bundle:
     name: Bundle (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

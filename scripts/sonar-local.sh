@@ -94,7 +94,7 @@ echo "Running the coverage build..."
 bash scripts/verify.sh coverage
 
 echo "Running the Sonar scanner..."
-# Scope arguments match .github/workflows/sonar.yml.
+# Scope arguments match sonar-project.properties.
 sonar-scanner \
     -Dproject.settings=/dev/null \
     "-Dsonar.working.directory=${SCANNER_DIR}" \

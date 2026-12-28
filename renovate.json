@@ -4,6 +4,12 @@
     "labels": ["dependencies"],
     "packageRules": [
         {
+            "description": "Shared workflows and actions of the organization follow their main branch.",
+            "matchManagers": ["github-actions"],
+            "matchPackageNames": ["OmniTrustILM/.github"],
+            "pinDigests": false
+        },
+        {
             "matchManagers": ["cargo", "npm"],
             "matchPackageNames": ["tauri", "tauri-*", "@tauri-apps/*"],
             "groupName": "tauri"

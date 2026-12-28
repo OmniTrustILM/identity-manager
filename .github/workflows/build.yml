@@ -20,7 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up toolchains
@@ -67,25 +66,11 @@ jobs:
         shell: bash
         run: bash scripts/verify.sh msi-system
 
-      - name: SonarQube Scan
-        if: matrix.os == 'ubuntu-latest' && github.ref_type == 'branch'
-        uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Hand over the analysis inputs
+        if: matrix.os == 'ubuntu-latest'
+        uses: OmniTrustILM/.github/.github/actions/sonar-inputs@main
         with:
-          args: >
-            -Dproject.settings=/dev/null
-            -Dsonar.host.url=https://sonarcloud.io
-            -Dsonar.projectKey=OmniTrustILM_identity-manager
-            -Dsonar.organization=ilm
-            -Dsonar.qualitygate.wait=true
-            -Dsonar.branch.name=${{ github.ref_name }}
-            -Dsonar.sources=.
-            -Dsonar.tests=crates,app/src,app/playwright
-            -Dsonar.test.inclusions=crates/**/tests/**,app/src/**/*.spec.ts,app/src/**/*.spec.tsx,app/src/**/*.ct.tsx,app/playwright/**
-            -Dsonar.exclusions=**/target/**,**/node_modules/**,**/dist/**,reports/**,app/coverage-vitest/**,crates/**/tests/**,app/src/**/*.spec.ts,app/src/**/*.spec.tsx,app/src/**/*.ct.tsx,app/playwright/**
-            -Dsonar.coverage.exclusions=app/src/main.tsx,app/*.config.ts,scripts/**,crates/app/src/main.rs,crates/app/build.rs
-            -Dsonar.rust.lcov.reportPaths=reports/rust.lcov
-            -Dsonar.rust.clippyReport.reportPaths=reports/clippy.json
-            -Dsonar.javascript.lcov.reportPaths=reports/ui.lcov
+          paths: |
+            reports/rust.lcov
+            reports/ui.lcov
+            reports/clippy.json
