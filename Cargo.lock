@@ -2204,7 +2204,7 @@ dependencies = [
  "url",
  "windows",
  "windows-future",
- "zbus 5.19.2",
+ "zbus 6.11.0",
 ]
 
 [[package]]
@@ -5277,8 +5277,10 @@ dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
+ "signal-hook-registry",
  "socket2",
  "tokio-macros",
+ "tracing",
  "windows-sys 0.61.2",
 ]
 
@@ -6500,6 +6502,8 @@ dependencies = [
  "ordered-stream",
  "serde",
  "serde_repr",
+ "tokio",
+ "tracing",
  "uds_windows",
  "uuid",
  "windows-sys 0.101.0",
@@ -6508,6 +6512,7 @@ dependencies = [
  "zbus_utils",
  "zcheapstr",
  "zocket",
+ "zoter",
  "zruntime",
 ]
 
@@ -6697,6 +6702,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "zoter"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b726c9307cab4f40398255f35c4fcab7388ab2a842a1833cef0c33d25c7e35b8"
+dependencies = [
+ "libc",
+ "tracing",
+ "zocket",
+]
+
+[[package]]
 name = "zruntime"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6705,6 +6721,7 @@ dependencies = [
  "futures-core",
  "futures-io",
  "libc",
+ "tracing",
  "windows-sys 0.101.0",
  "zocket",
 ]
