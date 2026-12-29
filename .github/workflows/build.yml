@@ -74,3 +74,7 @@ jobs:
             reports/rust.lcov
             reports/ui.lcov
             reports/clippy.json
+            app/node_modules/**/*.ts
+            app/node_modules/**/*.mts
+            app/node_modules/**/*.cts
+            app/node_modules/**/package.json
